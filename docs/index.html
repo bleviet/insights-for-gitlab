@@ -1447,7 +1447,7 @@
             <div>
               <h3>A table when you need the columns</h3>
               <p>The same issues as rows: title that opens the issue in a side drawer, context labels, stage, priority, days in stage,
-                milestone, assignee, and quality hints. By default the table shows as many rows as fit in the window (Fit, or 10, 20 or 30 per page), each page shown in full.</p>
+                milestone, assignee, and the linked merge requests with GitLab-style icons for open, draft, merged and closed; quality hints are one column away. By default the table shows as many rows as fit in the window (Fit, or 10, 20 or 30 per page), each page shown in full.</p>
             </div>
             <div class="chips">
               <span class="chip" style="--c: var(--chart-7)">Fit &middot; 10 &middot; 20 &middot; 30 rows</span>
@@ -1530,7 +1530,7 @@
       <div class="split reveal">
         <h2>Charts that filter the board.</h2>
         <div class="split-side">
-          <p>Click any slice, legend item, workflow segment, velocity point, or quality hint: the issue table updates in place inside your browser and sibling elements dim. Click it again—or dismiss its chip—to clear the filter. The <span class="mono">#</span>&nbsp;/&nbsp;<span class="mono">%</span> switch in the top bar shows chart numbers as counts or as shares, for example each priority's share of a workflow stage. Tooltips always show both.</p>
+          <p>Click any slice, legend item, workflow segment, velocity point, or quality hint: the issue table updates in place inside your browser and sibling elements dim. Click it again—or dismiss its chip—to clear the filter. The <span class="mono">#</span>&nbsp;/&nbsp;<span class="mono">%</span> switch on each chart shows its numbers as counts or as shares, for example each priority's share of a workflow stage. Tooltips always show both.</p>
         </div>
       </div>
       <figure class="window wide-shot reveal">
@@ -1550,7 +1550,7 @@
         <div class="panel-shot">
           <img class="theme-image" loading="lazy" src="images/screenshots/hp_timeline_dark.png"
           data-dark="images/screenshots/hp_timeline_dark.png" data-light="images/screenshots/hp_timeline.png"
-          width="2832" height="180" alt="The release timeline with milestones v1.1 to v1.5 around the NOW line and a tray counting 3 unscheduled milestones" />
+          width="2832" height="180" alt="The release timeline with milestones v1.1 and v1.2 around the NOW line and a tray counting 2 unscheduled milestones" />
         </div>
       </article>
 
@@ -1563,7 +1563,7 @@
           <div class="panel-shot">
             <img class="theme-image" loading="lazy" style="width: 378px" src="images/screenshots/hp_priority_dark.png"
           data-dark="images/screenshots/hp_priority_dark.png" data-light="images/screenshots/hp_priority.png"
-          width="758" height="380" alt="Open issues by priority and issue type donuts with clickable legends" />
+          width="756" height="398" alt="Open issues by priority and issue type donuts with clickable legends" />
           </div>
         </article>
         <article class="card reveal" style="--i: 1">
@@ -1574,7 +1574,7 @@
           <div class="panel-shot">
             <img class="theme-image" loading="lazy" style="width: 378px" src="images/screenshots/hp_quality_dark.png"
           data-dark="images/screenshots/hp_quality_dark.png" data-light="images/screenshots/hp_quality.png"
-          width="758" height="208" alt="Issue quality signals showing open hint counts" />
+          width="756" height="272" alt="Issue quality signals showing open hint counts" />
           </div>
         </article>
         <article class="card reveal" style="--i: 2">
@@ -1585,7 +1585,7 @@
           <div class="panel-shot">
             <img class="theme-image" loading="lazy" style="width: 378px" src="images/screenshots/hp_unscheduled_dark.png"
           data-dark="images/screenshots/hp_unscheduled_dark.png" data-light="images/screenshots/hp_unscheduled.png"
-          width="758" height="322" alt="Open issues per milestone without a due date, stacked by priority, with a note on one hidden milestone whose issues are all closed" />
+          width="756" height="321" alt="Open issues per milestone without a due date, stacked by priority, with a note on one hidden milestone whose issues are all closed" />
           </div>
         </article>
         <article class="card reveal" style="--i: 3">
@@ -1596,7 +1596,7 @@
           <div class="panel-shot">
             <img class="theme-image" loading="lazy" style="width: 378px" src="images/screenshots/hp_velocity_dark.png"
           data-dark="images/screenshots/hp_velocity_dark.png" data-light="images/screenshots/hp_velocity.png"
-          width="758" height="300" alt="Daily new versus closed issues over seven days" />
+          width="756" height="299" alt="Daily new versus closed issues over seven days" />
           </div>
         </article>
       </div>
@@ -1608,7 +1608,7 @@
       <div class="split reveal">
         <h2>Personal light &amp; dark themes. Direct rule editing.</h2>
         <div class="split-side">
-          <p>Switch between seven popular color themes directly from the top bar—stored locally in your browser without admin access, so every teammate picks their own palette. Toggle this page's light/dark switch to preview both variants of every theme.</p>
+          <p>Switch between seven popular color themes from <b>Appearance</b> in the Settings menu—stored locally in your browser without admin access, so every teammate picks their own palette. Toggle this page's light/dark switch to preview both variants of every theme.</p>
         </div>
       </div>
 
@@ -1618,7 +1618,7 @@
           data-light="images/screenshots/hp_themes.png"
           data-label-dark="Appearance picker · Catppuccin Mocha"
           data-label-light="Appearance picker · Catppuccin Latte"
-          data-alt="Top-bar Appearance popover open over the Catppuccin theme showing all 7 light and dark personal themes">
+          data-alt="Appearance picker from the Settings menu, open over the Catppuccin theme showing all 7 light and dark personal themes">
           <span class="swatch" aria-hidden="true"></span>Picker (Catppuccin)
         </button>
         <button class="theme-tab" type="button" aria-pressed="false" style="--sw: #00d2dc"
@@ -1675,7 +1675,7 @@
         <figcaption><b>localhost:8501</b><span id="themePreviewCaption">Appearance picker &middot; Catppuccin Mocha</span><span class="state">stored in browser</span></figcaption>
         <img id="themePreviewImg" class="theme-image" loading="lazy" src="images/screenshots/hp_themes_dark.png"
           data-dark="images/screenshots/hp_themes_dark.png" data-light="images/screenshots/hp_themes.png"
-          width="2880" height="1800" alt="Top-bar Appearance popover open over the Catppuccin theme showing all 7 light and dark personal themes" />
+          width="2880" height="1800" alt="Appearance picker from the Settings menu, open over the Catppuccin theme showing all 7 light and dark personal themes" />
       </figure>
 
       <div class="bento">
@@ -1683,7 +1683,7 @@
           <div class="pad head-row">
             <div>
               <h3>Unlock to edit rules right on the dashboard</h3>
-              <p>Click <b>Edit</b> in the top bar to unlock rule-backed panels. Anchored popovers open right next to Open Mix, Workflow State, Quality Signals, and the scope bar with live before/after issue counts and inline color swatches—or switch to <b>YAML</b> in the edit bar to edit the underlying rule file directly while keeping your comments.</p>
+              <p>Choose <b>Edit rules</b> in the Settings menu (the gear in the top bar) to unlock rule-backed panels; an <b>Editing rules &middot; Lock</b> chip stays in the top bar until you lock them again. Anchored popovers open right next to Open Mix, Workflow State, Quality Signals, and the scope bar with live before/after issue counts and inline color swatches—or switch to <b>YAML</b> in the edit bar to edit the underlying rule file directly while keeping your comments.</p>
             </div>
             <div class="chips">
               <span class="chip" style="--c: var(--node-cyan)">anchored popovers</span>
@@ -1736,7 +1736,7 @@
         <div class="sheet-row reveal">
           <span class="addr mono">0x00</span>
           <h3>Edit rules right on the dashboard</h3>
-          <p>Unlock edit mode in the top bar to configure issue types, priorities, impact levels, workflow stages,
+          <p>Choose <b>Edit rules</b> in the Settings menu to configure issue types, priorities, impact levels, workflow stages,
             contexts, and quality checks directly from anchored panel popovers with live before/after counts—or edit
             the underlying YAML directly while preserving comments. One rule file per team, with automatic version
             history.</p>
@@ -1745,7 +1745,7 @@
           <span class="addr mono">0x04</span>
           <h3>Personal light &amp; dark themes</h3>
           <p>Switch between <b>Bahonavi Insights</b>, <b>Catppuccin</b> (Mocha/Latte), <b>Dracula</b> (Dark/Alucard),
-            <b>GitHub</b>, <b>Nord</b>, <b>Tokyo Night</b> (Night/Day), and <b>Gruvbox</b> directly from the top bar—no
+            <b>GitHub</b>, <b>Nord</b>, <b>Tokyo Night</b> (Night/Day), and <b>Gruvbox</b> from the Settings menu—no
             admin access required, stored locally in your browser so every teammate chooses their own look.</p>
         </div>
         <div class="sheet-row reveal">
