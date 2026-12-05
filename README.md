@@ -151,7 +151,7 @@ Every user can open **Appearance…** in the settings menu, the gear button in t
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshots/hp_themes_dark.png">
-  <img alt="Top-bar Appearance picker with Catppuccin theme selected" src="docs/images/screenshots/hp_themes.png">
+  <img alt="Appearance picker in the Settings menu with the Catppuccin theme selected" src="docs/images/screenshots/hp_themes.png">
 </picture>
 
 ### In-dashboard rule editing
