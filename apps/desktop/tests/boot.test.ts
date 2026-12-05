@@ -93,6 +93,15 @@ async function until(check: () => Promise<boolean> | boolean): Promise<void> {
   throw new Error("condition not reached");
 }
 
+/** Subscribe before the profile is added: true once a sync of the desktop has completed. */
+function watchSyncCompleted(desktop: Desktop): () => boolean {
+  let completed = false;
+  desktop.transport.subscribeHostEvents?.((event) => {
+    if (event.type === "sync" && event.state === "completed") completed = true;
+  });
+  return () => completed;
+}
+
 async function addLocalProfile(desktop: Desktop, profile: Profile = LOCAL, token = "pat"): Promise<void> {
   await desktop.host.saveProfile(profile, token);
   await desktop.host.switchProfile(profile.id);
@@ -161,9 +170,10 @@ describe("a Local profile", () => {
 
   it("syncs on window focus only when the last sync is older than 10 minutes", async () => {
     const desktop = start();
+    const synced = watchSyncCompleted(desktop);
     await addLocalProfile(desktop, { ...LOCAL, syncIntervalMinutes: 0 });
-    await until(async () => (await desktop.transport.fetchDashboard()).issues.length === 2);
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    // The issues show before the sync has fetched everything (merge requests, history): wait for it to end.
+    await until(synced);
 
     const before = gitlab.requests.length;
     for (const callback of wake) callback();
@@ -179,9 +189,9 @@ describe("a Local profile", () => {
 
   it("syncs when the tray's Sync Now is chosen", async () => {
     const desktop = start();
+    const synced = watchSyncCompleted(desktop);
     await addLocalProfile(desktop, { ...LOCAL, syncIntervalMinutes: 0 });
-    await until(async () => (await desktop.transport.fetchDashboard()).issues.length === 2);
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await until(synced);
     const before = gitlab.requests.length;
 
     for (const callback of syncNow) callback();
