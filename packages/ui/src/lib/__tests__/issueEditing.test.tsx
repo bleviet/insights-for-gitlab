@@ -580,7 +580,7 @@ describe("state, due date and weight", () => {
     );
     renderDrawer();
 
-    const row = (await screen.findByText("Due date")).nextElementSibling as HTMLElement;
+    const row = (await screen.findByText("Due date")).closest("dt")?.nextElementSibling as HTMLElement;
     expect(within(row).getByText("None")).toBeInTheDocument();
     fireEvent.click(within(row).getByRole("button", { name: /edit due date/i }));
     const input = await screen.findByLabelText("Due date");
@@ -600,7 +600,7 @@ describe("state, due date and weight", () => {
     );
     renderDrawer();
 
-    const row = (await screen.findByText("Due date")).nextElementSibling as HTMLElement;
+    const row = (await screen.findByText("Due date")).closest("dt")?.nextElementSibling as HTMLElement;
     expect(row).toHaveTextContent("May 6, 2030");
     fireEvent.click(within(row).getByRole("button", { name: /edit due date/i }));
     expect(await screen.findByLabelText("Due date")).toHaveValue("2030-05-06");
@@ -636,7 +636,7 @@ describe("state, due date and weight", () => {
     );
     renderDrawer();
 
-    const row = (await screen.findByText("Weight")).nextElementSibling as HTMLElement;
+    const row = (await screen.findByText("Weight")).closest("dt")?.nextElementSibling as HTMLElement;
     expect(within(row).getByText("None")).toBeInTheDocument();
     fireEvent.click(within(row).getByRole("button", { name: /edit weight/i }));
     const input = await screen.findByLabelText("Weight");
@@ -658,7 +658,7 @@ describe("state, due date and weight", () => {
     );
     renderDrawer();
 
-    const row = (await screen.findByText("Weight")).nextElementSibling as HTMLElement;
+    const row = (await screen.findByText("Weight")).closest("dt")?.nextElementSibling as HTMLElement;
     expect(row).toHaveTextContent("5");
     fireEvent.click(within(row).getByRole("button", { name: /edit weight/i }));
     expect(await screen.findByLabelText("Weight")).toHaveValue(5);

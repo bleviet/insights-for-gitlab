@@ -18,6 +18,8 @@ import {
   ArrowLeft,
   ArrowRight,
   Bell,
+  CalendarClock,
+  CalendarPlus,
   ChevronDown,
   ChevronUp,
   Circle,
@@ -30,13 +32,18 @@ import {
   GitPullRequestClosed,
   GitPullRequestDraft,
   Maximize2,
+  Milestone,
   Minimize2,
   Pencil,
   Plus,
   Reply,
   SquareCheckBig,
-  Tag,
+  Tags,
   Trash2,
+  UserRound,
+  Users,
+  UsersRound,
+  Weight,
   X,
 } from "lucide-react";
 import {
@@ -923,6 +930,32 @@ function DevelopmentSection({ development }: { development: IssueDevelopment | n
 }
 
 const MAX_PARTICIPANTS = 12;
+
+/** A field name of the GitLab facts, with its icon. */
+function FactName({ icon: Icon, children }: { icon: typeof UserRound; children: ReactNode }) {
+  return (
+    <dt>
+      <Icon size={13} aria-hidden="true" className="issue-drawer-fact-icon" />
+      <span>{children}</span>
+    </dt>
+  );
+}
+
+/** The pencil at the end of a fact row; its name says what it edits. */
+function FactEditButton({ field, label, onClick }: { field: string; label: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      className="insights-icon-btn issue-drawer-edit"
+      data-edit={field}
+      aria-label={label}
+      title={label}
+      onClick={onClick}
+    >
+      <Pencil size={13} aria-hidden="true" />
+    </button>
+  );
+}
 
 function Participants({ participants }: { participants: GitLabUser[] }) {
   const shown = participants.slice(0, MAX_PARTICIPANTS);
@@ -2362,28 +2395,31 @@ function IssueGitLab({
       )}
       {detail && (
         <>
-          <dl className="issue-drawer-facts">
-            <dt>Author</dt>
-            <dd>{detail.author ? `${detail.author.name} (@${detail.author.username})` : "Unknown"}</dd>
-            <dt>Created</dt>
-            <dd>{formatDate(detail.created_at, true)}</dd>
-            <dt>Assignees</dt>
+          <dl className="issue-drawer-facts is-gitlab">
+            <FactName icon={UserRound}>Author</FactName>
             <dd>
-              {detail.assignees.length > 0
-                ? detail.assignees.map((a) => `@${a.username}`).join(", ")
-                : "Unassigned"}
-              {edit && editor !== "assignees" && (
-                <button
-                  type="button"
-                  className="issue-drawer-link issue-drawer-edit"
-                  data-edit="assignees"
-                  onClick={() => openEditor("assignees")}
-                >
-                  <Pencil size={12} aria-hidden="true" /> Edit assignees
-                </button>
+              {detail.author ? (
+                <span>
+                  {detail.author.name} <span className="issue-drawer-dim">@{detail.author.username}</span>
+                </span>
+              ) : (
+                <span className="issue-drawer-dim">Unknown</span>
               )}
             </dd>
-            <dt>Labels</dt>
+            <FactName icon={CalendarPlus}>Created</FactName>
+            <dd>{formatDate(detail.created_at, true)}</dd>
+            <FactName icon={Users}>Assignees</FactName>
+            <dd>
+              {detail.assignees.length > 0 ? (
+                <span>{detail.assignees.map((a) => `@${a.username}`).join(", ")}</span>
+              ) : (
+                <span className="issue-drawer-dim">Unassigned</span>
+              )}
+              {edit && editor !== "assignees" && (
+                <FactEditButton field="assignees" label="Edit assignees" onClick={() => openEditor("assignees")} />
+              )}
+            </dd>
+            <FactName icon={Tags}>Labels</FactName>
             <dd>
               <span className="issue-drawer-chips">
                 {detail.labels.map((label) => (
@@ -2397,19 +2433,12 @@ function IssueGitLab({
                 {detail.labels.length === 0 && <span className="issue-drawer-dim">None</span>}
               </span>
               {account.canWrite && editor !== "labels" && (
-                <button
-                  type="button"
-                  className="issue-drawer-link issue-drawer-edit"
-                  data-edit="labels"
-                  onClick={() => openEditor("labels")}
-                >
-                  <Tag size={12} aria-hidden="true" /> Edit labels
-                </button>
+                <FactEditButton field="labels" label="Edit labels" onClick={() => openEditor("labels")} />
               )}
             </dd>
             {(detail.milestone || edit) && (
               <>
-                <dt>Milestone</dt>
+                <FactName icon={Milestone}>Milestone</FactName>
                 <dd>
                   {detail.milestone ?? <span className="issue-drawer-dim">None</span>}
                   {detail.milestone_due_date && (
@@ -2419,57 +2448,36 @@ function IssueGitLab({
                     </span>
                   )}
                   {edit && editor !== "milestone" && (
-                    <button
-                      type="button"
-                      className="issue-drawer-link issue-drawer-edit"
-                      data-edit="milestone"
-                      onClick={() => openEditor("milestone")}
-                    >
-                      <Pencil size={12} aria-hidden="true" /> Edit milestone
-                    </button>
+                    <FactEditButton field="milestone" label="Edit milestone" onClick={() => openEditor("milestone")} />
                   )}
                 </dd>
               </>
             )}
             {edit && (
               <>
-                <dt>Due date</dt>
+                <FactName icon={CalendarClock}>Due date</FactName>
                 <dd>
                   {edit.due_date ? formatDate(edit.due_date) : <span className="issue-drawer-dim">None</span>}
                   {editor !== "dueDate" && (
-                    <button
-                      type="button"
-                      className="issue-drawer-link issue-drawer-edit"
-                      data-edit="dueDate"
-                      onClick={() => openEditor("dueDate")}
-                    >
-                      <Pencil size={12} aria-hidden="true" /> Edit due date
-                    </button>
+                    <FactEditButton field="dueDate" label="Edit due date" onClick={() => openEditor("dueDate")} />
                   )}
                 </dd>
               </>
             )}
             {edit?.weight_available && (
               <>
-                <dt>Weight</dt>
+                <FactName icon={Weight}>Weight</FactName>
                 <dd>
                   {edit.weight !== null ? edit.weight : <span className="issue-drawer-dim">None</span>}
                   {editor !== "weight" && (
-                    <button
-                      type="button"
-                      className="issue-drawer-link issue-drawer-edit"
-                      data-edit="weight"
-                      onClick={() => openEditor("weight")}
-                    >
-                      <Pencil size={12} aria-hidden="true" /> Edit weight
-                    </button>
+                    <FactEditButton field="weight" label="Edit weight" onClick={() => openEditor("weight")} />
                   )}
                 </dd>
               </>
             )}
             {detail.participants !== null && detail.participants.length > 0 && (
               <>
-                <dt>Participants ({detail.participants.length})</dt>
+                <FactName icon={UsersRound}>Participants ({detail.participants.length})</FactName>
                 <dd>
                   <Participants participants={detail.participants} />
                 </dd>

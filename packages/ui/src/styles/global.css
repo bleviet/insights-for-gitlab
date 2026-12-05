@@ -4677,6 +4677,85 @@ a.issue-participant:hover {
   margin-left: auto;
 }
 
+/* The GitLab facts: an icon per field name, a hairline between rows, one quiet pencil per row. */
+.issue-drawer-facts.is-gitlab {
+  grid-template-columns: 8.25rem minmax(0, 1fr);
+  gap: 0;
+}
+
+.issue-drawer-facts.is-gitlab dt,
+.issue-drawer-facts.is-gitlab dd {
+  padding: 0.4rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.issue-drawer-facts.is-gitlab dt:first-of-type,
+.issue-drawer-facts.is-gitlab dt:first-of-type + dd {
+  border-top: none;
+}
+
+.issue-drawer-facts.is-gitlab dt {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+  font-size: 0.8rem;
+}
+
+.issue-drawer-fact-icon {
+  flex: none;
+  margin-top: 0.15rem;
+  opacity: 0.8;
+}
+
+.issue-drawer-facts.is-gitlab dd {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  color: var(--heading);
+}
+
+/* In the narrow side column of the wide drawer the names take less room. */
+.issue-drawer-sidebar .issue-drawer-facts.is-gitlab {
+  grid-template-columns: 6.75rem minmax(0, 1fr);
+}
+
+/* A label wraps between pills, never inside one ("workflo / w"). */
+.issue-drawer-facts.is-gitlab .label-pill {
+  overflow-wrap: normal;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+/* The value takes the row and wraps inside it, so the pencil stays at the right of the first line. */
+.issue-drawer-facts.is-gitlab dd > :not(.issue-drawer-edit) {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.issue-drawer-facts.is-gitlab .issue-drawer-edit {
+  align-self: flex-start;
+  width: 1.6rem;
+  height: 1.6rem;
+  margin-top: -0.15rem;
+  margin-bottom: -0.15rem;
+  flex: none;
+  padding: 0;
+  color: var(--muted);
+  border-color: transparent;
+  background: transparent;
+}
+
+.issue-drawer-facts.is-gitlab .issue-drawer-edit svg {
+  width: 13px;
+  height: 13px;
+}
+
+.issue-drawer-facts.is-gitlab .issue-drawer-edit:hover,
+.issue-drawer-facts.is-gitlab .issue-drawer-edit:focus-visible {
+  color: var(--accent);
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+}
+
 .issue-drawer-unavailable {
   display: flex;
   flex-direction: column;
