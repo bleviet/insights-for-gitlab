@@ -5100,7 +5100,8 @@ textarea.issue-drawer-input {
   height: var(--activity-marker);
   border-radius: 50%;
   border: 1px solid var(--accent-border);
-  background: var(--accent-soft);
+  /* The tint is translucent: over the solid card color, so the timeline line does not show through. */
+  background: linear-gradient(var(--accent-soft), var(--accent-soft)), var(--bg-card);
   color: var(--heading);
   font-size: 0.68rem;
   font-weight: 700;
