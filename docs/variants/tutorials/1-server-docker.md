@@ -49,7 +49,7 @@ In the terminal you should see lines like these:
 ```text
 SEED_LOCAL_DATA is enabled. Checking if local data is needed...
 No data found. Seeding synthetic test data...
-Insights for GitLab 2026.1.0 listening on http://0.0.0.0:8501
+Insights for GitLab 2026.6.0 listening on http://0.0.0.0:8501
 ```
 
 The version number may differ.
@@ -58,7 +58,7 @@ The version number may differ.
 
 Open <http://localhost:8501> in your browser.
 
-You see the Overview: charts, a release timeline, and a table of issues. The
+You see the dashboard: a release timeline, charts, and a table of issues. The
 data is made up, so nothing here is real.
 
 ## 4. Look around
@@ -76,8 +76,8 @@ data is made up, so nothing here is real.
   details are unavailable and shows the Insights facts instead.
 - **Charts.** Click a slice of a donut chart or a bar in the workflow chart.
   The table filters to match. Click it again to clear the filter.
-- **Charts toggle and themes.** The **Charts** button hides or shows the
-  charts. The gear button opens the settings menu, where **Appearance…** changes the colour theme.
+- **Charts toggle and themes.** The small arrow button at the edge of the
+  charts (**Hide charts**) hides them. The **Charts** tab shows them again. The gear button opens the settings menu, where **Appearance…** changes the colour theme.
 
 ## 5. Install it as an app (optional)
 

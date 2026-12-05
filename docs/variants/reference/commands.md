@@ -38,7 +38,7 @@ Run these from the repository root. They need Node.js 22 and `npm ci` first.
 
 | Script | What it does |
 |---|---|
-| `npm test` | Runs the tests of every workspace that has them. |
+| `npm test` | Runs the tests of the version script (`scripts/version.test.mjs`) and of every workspace that has them. |
 | `npm run build` | Builds every workspace that has a build script. |
 | `npm run typecheck` | Type-checks every workspace. |
 | `npm run start:server` | Builds core and the server, then starts the server. |
@@ -88,6 +88,7 @@ npm run data -- --action seed --project-ids 7 --force
 | `--count <n>` | Number of issues. Default 1000. |
 | `--projects <ids>` | Comma-separated project IDs. Default `101,102,103`. |
 | `--inject-errors` | Adds quality problems on purpose. |
+| `--stress` | Heavy data for performance tests: many extra labels, long titles and descriptions. |
 | `--output <dir>` | The data folder that holds `insights.db`. Default `DATA_DIR` or `data`. |
 | `--seed <n>` | Random seed, for repeatable output. |
 | `--assignment-rate <r>` | Share of issues with an assignee, 0.0 to 1.0. Default 0.95. |
@@ -101,7 +102,7 @@ npm run data -- --action seed --project-ids 7 --force
 |---|---|
 | `--action <name>` | `menu` (default), `list`, `seed`, `delete`, `delete-all`, `process`, `reset`. |
 | `--project-ids <ids>` | Project IDs for `seed`, `delete` and `reset`. |
-| `--count`, `--inject-errors`, `--seed`, `--assignment-rate`, `--max-team-members`, `--dashboard-url-base` | As for `seed`. |
+| `--count`, `--inject-errors`, `--stress`, `--seed`, `--assignment-rate`, `--max-team-members`, `--dashboard-url-base` | As for `seed`. |
 | `--data-path <dir>` | Data folder. Default `DATA_DIR` or `data`. |
 | `--rules-path <dir>` | Rules folder. Default `<data folder>/rules`, then `packages/core/templates/rules`. |
 | `--clear-analytics` | Accepted only for compatibility. It prints a note. |
@@ -121,7 +122,7 @@ touch them without `--force`.
 | `--count <n>` | Number of issues. Default 1000. |
 | `--projects <ids>` | Project IDs. Default `101,102,103`. |
 | `--seed <n>` | Random seed. Default 42. |
-| `--dashboard-url-base <u>` | Base address of the issue links. |
+| `--dashboard-url-base <u>` | Base address of the issue links. Default `https://bleviet.github.io/insights-for-gitlab/demo/`. |
 
 ## Docker commands
 

@@ -86,7 +86,8 @@ TypeScript server) on the same `./data`.
   Parquet files and `data/state/sync_state.json` stay on disk and are ignored.
 - The first start does not sync by itself. Either set
   `SYNC_INTERVAL_MINUTES` (the first sync then runs at once), or open the
-  dashboard, click **Admin**, authenticate, and click **Run Collector (L1)**.
+  dashboard, open the settings menu (the gear button), click **Admin operations**,
+  authenticate, and click **Run Collector (L1)**.
 - Keep `SEED_LOCAL_DATA` unset.
 - Set `ADMIN_PASSWORD` if you did not. The older Python image accepted
   `admin`; this image does not.

@@ -17,7 +17,7 @@ app does not. See the [tutorial](../tutorials/4-make-insights-fit-your-labels.md
 
 ## See which rule set applies
 
-1. Click **Edit** and open the edit bar.
+1. Unlock editing as described above. The edit bar opens.
 2. If there is more than one rule set, the bar has a rule-set dropdown (it has no caption).
    Each entry reads in one of these ways:
    - `Platform (default)`: the default rule set.

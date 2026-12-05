@@ -21,7 +21,7 @@ substitution in `.env`.
 | `HOST` | `127.0.0.1` (the Docker image sets `0.0.0.0`) | Address the server listens on. |
 | `PORT` | `8501` | Port the server listens on. A whole number from 0 to 65535. |
 | `SYNC_INTERVAL_MINUTES` | unset | Turns on the automatic sync. The first sync runs at start, and the next one this many minutes after each sync ends. Unset, empty or 0 or less turns it off. A value that is not a number stops startup. |
-| `FULL_SYNC_INTERVAL_HOURS` | `24` | How often each project gets a full check (the slower check that finds deleted issues). 0 or less: only a project that never had a full check gets one, or a forced run. |
+| `FULL_SYNC_INTERVAL_HOURS` | `24` | How often each project gets a full check (the slower check that finds deleted issues). 0 or less: only a project that never had a full check gets one, or a forced run. A value that is not a number stops startup. |
 | `DATA_DIR` | `data` (the Docker image sets `/app/data`) | Folder with the database `insights.db` and the `rules` folder. |
 | `INSIGHTS_RULES_TEMPLATE` | `packages/core/templates/rules` in the repository (the image sets `/app/packages/core/templates/rules`) | Template rules, used until `<DATA_DIR>/rules` holds a `*.yaml` file. |
 | `INSIGHTS_UI_DIST` | `packages/ui/dist` in the repository (the image sets `/app/packages/ui/dist`) | The built web page. |

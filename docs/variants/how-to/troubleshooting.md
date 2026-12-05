@@ -96,7 +96,8 @@ from Insights](edit-an-issue-from-insights.md#what-you-need).
 
 ## Saving two assignees keeps only one
 
-`GitLab kept 1 of 2 assignees.` GitLab Free allows one assignee per issue and
+`GitLab kept 1 of 2 assignees (@name). Your GitLab plan may allow only one
+assignee per issue.` GitLab Free allows one assignee per issue and
 saves the first. The panel shows what GitLab kept. This is the GitLab plan, not
 an Insights setting.
 

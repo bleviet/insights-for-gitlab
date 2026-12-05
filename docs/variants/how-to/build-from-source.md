@@ -63,11 +63,11 @@ This is the `Dockerfile`: a multi-stage build on `node:22-alpine`.
 npm ci
 npm run build -w @insights-for-gitlab/vscode      # core, web page, bundle, assets
 npm run package -w @insights-for-gitlab/vscode    # writes apps/vscode/insights-for-gitlab-<version>.vsix
-code --install-extension apps/vscode/insights-for-gitlab-2026.1.0.vsix
+code --install-extension apps/vscode/insights-for-gitlab-2026.6.0.vsix
 ```
 
 The version in the file name comes from `apps/vscode/package.json`. Replace
-`2026.1.0` if it differs.
+`2026.6.0` if it differs.
 
 To test the extension in a real VS Code, run `npm run test:integration -w
 @insights-for-gitlab/vscode`. It downloads VS Code, installs the `.vsix` into a
@@ -135,7 +135,7 @@ To prepare a release:
 ```bash
 node scripts/version.mjs set 2026.02     # updates every package.json, the lock files,
                                          # tauri.conf.json, Cargo.toml, ...
-$EDITOR docs/releases/v2026.02.md        # release notes: New, Faster, Fixed
+$EDITOR docs/releases/v2026.02.md        # release notes, e.g. New, Changed, Fixed
 git add docs/releases/v2026.02.md
 git commit -am "chore: release v2026.02"
 git tag v2026.02
@@ -156,10 +156,11 @@ file is missing), and attaches:
 - The `.vsix` of the VS Code extension.
 
 The server has no release asset; build the Docker image from the tag. The
-extension is published to the Visual Studio Marketplace and Open VSX only when
-the `VSCE_PAT` and `OVSX_PAT` secrets exist. In-app updates are built only when
-the signing secrets and the repository variable `INSIGHTS_UPDATER_ENDPOINT` exist;
-without them the installers contain no updater.
+extension is published to the Visual Studio Marketplace only when the
+`VSCE_PAT` secret exists, and to Open VSX only when the `OVSX_PAT` secret
+exists. In-app updates are built only when the signing secrets exist; then the
+repository variable `INSIGHTS_UPDATER_ENDPOINT` is required and the job fails
+without it. Without the secrets the installers contain no updater.
 
 To try the pipeline without releasing, run the workflow manually from the
 Actions tab (or `gh workflow run release.yml -f tag=v2026.01 -f dry_run=true`).

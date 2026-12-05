@@ -9,7 +9,8 @@ It works the same in the browser, the VS Code extension and the desktop app.
 
 ## Set a reminder
 
-1. Select the issue: click its row, or move the keyboard cursor with `j` and `k`.
+1. Select the issue: click its title to open it in the drawer, or move the
+   keyboard cursor with `j` and `k`.
 2. Press `b`, or click the bell in the header of the issue drawer. The
    **Remind me** dialog opens.
 3. Click **Tomorrow**, **Next Monday** or **In a week**. The reminder is saved at

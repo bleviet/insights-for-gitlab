@@ -66,6 +66,8 @@ The counts next to the rules in the editor count issues per rule name.
 Tick **Flag issues that belong to no context** to turn on `require_assignment`.
 Issues that match no context rule stay in the dashboard and get the flag
 `MISSING_CONTEXT` with the text `Issue not assigned to any context/project`.
+Closed issues get the flag too. Such an issue is not checked for required
+labels, required fields or the other quality findings.
 
 If the box is not ticked, an issue with no context just has no context.
 

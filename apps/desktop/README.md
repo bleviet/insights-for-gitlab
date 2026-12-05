@@ -316,7 +316,7 @@ network access is through the Rust HTTP client, not the WebView.
 
 ## Not verified
 
-Verified by unit tests: TypeScript typecheck, 83 Vitest tests (driver
+Verified by unit tests: TypeScript typecheck, 95 Vitest tests (driver
 conformance, rule store, profiles, host handlers, boot wiring with a stand-in
 Rust side), `cargo check` (default features, `--no-default-features`,
 `--features updater`), `cargo test` (33 tests), `cargo clippy --all-targets

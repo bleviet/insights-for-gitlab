@@ -89,7 +89,7 @@ network.
 
 - Answers show the data as of the last sync (`synced_at`).
 - Search follows the dashboard search box: `~bug` or `priority::1` is an exact
-  label, other words are substring matches over title, stage, priority,
-  contexts, milestone and assignee, and descriptions are searched too. There is
-  no fuzzy matching.
+  label, other words are substring matches over title, stage, days in stage,
+  priority, contexts, milestone, assignee and issue number, and descriptions are
+  searched too. There is no fuzzy matching.
 - Results are capped at 100 issues per call, and the search text at 500 characters.

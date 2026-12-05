@@ -153,7 +153,7 @@ From the repository root, with Node 22 (`.nvmrc`):
 npm ci
 npm run build -w @insights-for-gitlab/vscode      # core, ui dist-vscode, esbuild bundle, asset copy
 npm run package -w @insights-for-gitlab/vscode    # apps/vscode/insights-for-gitlab-<version>.vsix
-code --install-extension apps/vscode/insights-for-gitlab-2026.1.0.vsix
+code --install-extension apps/vscode/insights-for-gitlab-<version>.vsix
 ```
 
 The build produces `dist/extension.cjs` (esbuild; `vscode` and `node:sqlite`

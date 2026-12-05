@@ -44,8 +44,8 @@ Other things follow from this:
 - **Changing the GitLab address of a Local profile removes its issues and
   rules.** They belong to the old GitLab, so Insights does not keep them.
 - **Everyone on one server sees the server's rules and data.** What differs per
-  person is only display state in the browser: filters in the address, the
-  theme, and the `#` or `%` choice.
+  person is only what each browser keeps: filters in the address, the theme,
+  the `#` or `%` choice, reminders and the standup marks.
 - **Each Local profile asks GitLab on its own.** With many users, GitLab gets
   many small requests. Insights keeps each one cheap, and each profile has its own
   sync interval.

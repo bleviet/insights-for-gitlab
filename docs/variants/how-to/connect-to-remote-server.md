@@ -33,8 +33,9 @@ The badge now reads `Remote · <host>`.
 - Nothing is synced on your side. The server does the syncing. The freshness
   pill shows the server's last sync, and the sync commands in VS Code answer
   that a Remote profile is synced by its server.
-- Change rules, run jobs and import rules only after you click **Edit** and
-  enter the server's admin password. The login lasts until you close the
+- Change rules, run jobs and import rules only after you sign in with the
+  server's admin password: open the settings menu (the gear button) and choose
+  **Edit rules** or **Admin operations**. The login lasts until you close the
   profile (VS Code) or for as long as the server's session lasts (desktop).
 - Use the drawer to comment or change labels with your own token, as in a
   browser. See **Connect GitLab account** in the drawer.

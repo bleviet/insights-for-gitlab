@@ -124,7 +124,7 @@ stage scope.
 
 When the stage editor has such labels on its issues, the suggestion panel shows a
 note, for example `Backlog is automatic: To Do, todo need no stage.` The note
-lists only labels that no stage of the rule set already matches, and only in the
+lists only labels that no label matcher of the rule set already matches, and only in the
 stage editor.
 
 ## Order of the suggestions

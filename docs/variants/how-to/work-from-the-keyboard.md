@@ -8,7 +8,8 @@ mouse.
 It works the same in the browser, the VS Code extension and the desktop app.
 Press `?` at any time for the cheat sheet. It has a tab for the list, the
 drawer, the charts and the keys that work everywhere (global), opens on the one
-you are in, and the arrow keys switch tabs. The complete reference is in
+you are in, and the arrow keys switch tabs once a tab has the focus (press
+`Tab` to reach it). The complete reference is in
 the [README](../../../README.md#keyboard-shortcuts).
 
 ![The cheat sheet on its List tab, with paired keys such as j / k](../../images/screenshots/hp_keys.png)
@@ -141,6 +142,7 @@ Press `Ctrl+l` to move the keys into the drawer. There:
 | `c` | New issue |
 | `b` | Remind me about the issue: opens the reminder dialog for the cursor issue (the issue the drawer shows, with the keys in the drawer pane) |
 | `gt` `gb` `gc` | Table view, board view, charts on or off |
+| `gs` | Focus the scope bar in the top bar |
 | `gi` `gm` `gd` | Show the issues, My merge requests or My to-dos |
 | `M` `D` | Mine on or off (the account menu when the user is not known); mark the to-do under the cursor as done (to-dos only) |
 | `v` `V` `R` `u` | Mark the issue as covered; cycle the covered filter; reset today's marks; undo the reset |

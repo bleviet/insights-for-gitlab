@@ -143,8 +143,9 @@ own colour setting.
 **Stale issues.** An open issue is stale when nobody has changed it for more
 than the stale limit, 30 days unless you set another. Insights uses the date that
 GitLab gives as "last updated". It is a simple sign that work stopped. The days
-on a board card use the same date, so they count the days since the last update,
-not since the issue entered the stage.
+on a board card measure something else: how long the issue has been in its
+current stage, taken from the label history that sync fetches. Without a history
+yet, they fall back to the last update.
 
 ## One rule set per project
 

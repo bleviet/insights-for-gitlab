@@ -146,8 +146,9 @@ To go back:
    from the version.
 5. Click **Save & apply** to make it current, or **Discard** to drop it.
 
-The list says `No earlier versions yet. A version is kept every time you save.`
-until you have saved once. Loading a version fills the form, so the comments of
+The rule set `default` always has the template entry, because the template is
+`default.yaml`. Any other rule set, such as a new team rule set, says `No earlier versions yet. A
+version is kept every time you save.` until you have saved it once. Loading a version fills the form, so the comments of
 that file do not come back.
 
 ## Share rules

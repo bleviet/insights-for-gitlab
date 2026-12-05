@@ -24,11 +24,11 @@ One live dashboard for the issues of all your GitLab projects: what is open, whe
 3. Paste a [personal access token](https://docs.gitlab.com/user/profile/personal_access_tokens/) with `read_api`. Add one with `api` to comment and edit.
 4. Pick your projects. The dashboard fills in after the first sync.
 
-Your team runs an Insights for GitLab server? Choose **Remote** and enter its address instead.
+Your team runs an Insights for GitLab server? Choose **Connect to an Insights server** and enter its address instead.
 
 ## Good to know
 
-- Issues are stored on your machine, tokens in VS Code's secret storage. No telemetry.
+- Connected directly to GitLab, issues are stored on your machine; tokens are in VS Code's secret storage. No telemetry.
 - Needs VS Code 1.101 or later, and GitLab.com or a self-managed GitLab.
 
 ## Learn more

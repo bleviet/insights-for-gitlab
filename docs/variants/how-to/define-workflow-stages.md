@@ -90,14 +90,18 @@ list.
 
 Click the bin icon to remove a stage. Edit the name or the labels in place. The
 count next to a stage, such as `0→12`, shows the issues before and after your
-unsaved change. It includes closed issues.
+unsaved change. Closed issues count only for a stage named `Done`, because
+every closed issue is `Done`.
 
 ## Set the stale limit
 
 The days after which an open issue counts as stale are set in the quality
 editor. See [Set the stale limit and quality
-checks](set-quality-checks.md). The days on a board card are the days since the
-issue was last updated. They are not the days since it entered the stage.
+checks](set-quality-checks.md). The stale limit uses the days since the issue
+was last updated. The days on a board card are something else: the days the
+issue has been in its current stage, taken from the label history that sync
+fetches. For an issue without a history yet, Insights counts from the last
+update.
 
 ## Save
 

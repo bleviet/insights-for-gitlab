@@ -237,8 +237,10 @@ but the rule set defines none.` (`required_fields` for the other key). Add a
 
 Other findings Insights makes for open issues, without a key to set:
 `CONFLICTING_LABELS` (more than one label that starts with `type::bug`,
-`type::feature` or `type::task`), `ORPHAN_TASK` (a task whose parent does not
-exist in the data), and `MISSING_CONTEXT` (see `require_assignment`).
+`type::feature` or `type::task`) and `ORPHAN_TASK` (a task whose parent does not
+exist in the data). `MISSING_CONTEXT` (see `require_assignment`) flags open and
+closed issues. An issue with `MISSING_CONTEXT` is not checked for the other
+findings.
 
 `max_cycle_time_days`: an open issue has no cycle time, so only a closed issue
 can exceed the limit. The check compares each cycle time with the limit and
@@ -261,7 +263,8 @@ the hint `Mixed type labels` already covers it.
 | `EXCEEDS_CYCLE_TIME` | `Cycle time <n> d exceeds <limit> d` | `Over cycle time` |
 
 - **Table and drawer.** The hints show in the column **Quality hints** of the
-  table (the column appears when at least one issue on the page has a hint) and
+  table (hidden by default: turn it on in **Columns**; it also stays hidden
+  while no issue on the page has a hint) and
   in the issue drawer. Board cards show only the stale mark.
 - **Issue Quality Signals.** The chart has one bar for each finding that flags an
   open issue, next to the bars for mixed classification, no assignee and no

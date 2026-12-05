@@ -89,7 +89,7 @@ The **account menu**, the person button at the far right of the top bar (initial
 The issue table's **Merge requests** column (shown by default, where Quality hints used to be; Quality hints is now optional in **Columns**) shows the merge requests linked to the issue as `!iid` links to GitLab, each with an icon for its state (open green, draft muted, merged purple, closed red; merged and closed ones of the last 90 days are included): open ones first, then merged, then closed, newest update first in each group; the first three and then `+n`, sortable by count. The tooltip gives the state, the merge or close date and the title.
 
 ### Keyboard shortcuts
-The dashboard can be driven from the keyboard in the style of Vim. Press `?` for the cheat sheet: tabs for the List, the Drawer, the Charts and the keys that work Globally (it opens on the one you are in; `←` `→` switch), with opposite keys on one row (`j` / `k`) and the numbered keys folded into a range (`1`–`6`). A sequence such as `gg` must be finished within one second, and `Esc` cancels it. Keys typed in a text field, and keys while a dialog or menu is open, are never taken. **Keyboard shortcuts (vim-style)** in the cheat sheet and in the settings menu turns all single-key shortcuts off (stored in the browser, on by default); `Ctrl/Cmd+K` and `Esc` keep working. `Ctrl+[` works as `Esc` everywhere, as in Vim (on a German layout `Ctrl+Ü`, the key in the `[` position); it is not affected by the preference.
+The dashboard can be driven from the keyboard in the style of Vim. Press `?` for the cheat sheet: tabs for the List, the Drawer, the Charts and the keys that work Globally (it opens on the one you are in; `←` `→` switch once a tab has the focus), with opposite keys on one row (`j` / `k`) and the numbered keys folded into a range (`1`–`6`). A sequence such as `gg` must be finished within one second, and `Esc` cancels it. Keys typed in a text field, and keys while a dialog or menu is open, are never taken. **Keyboard shortcuts (vim-style)** in the cheat sheet and in the settings menu turns all single-key shortcuts off (stored in the browser, on by default); `Ctrl/Cmd+K` and `Esc` keep working. `Ctrl+[` works as `Esc` everywhere, as in Vim (on a German layout `Ctrl+Ü`, the key in the `[` position); it is not affected by the preference.
 
 | Keys | Action |
 |---|---|
@@ -183,7 +183,7 @@ flowchart LR
 
 ### Example Workflow Mapping
 
-The repository includes a template configuration (`packages/core/templates/rules/default.yaml`) that maps standard labels to a lifecycle. For instance, the label `workflow::implementation` is mapped to the "Active" phase.
+The repository includes a template configuration (`packages/core/templates/rules/default.yaml`) that maps standard labels to a lifecycle. For instance, the label `workflow::implementation` is mapped to the "Implementation" stage, a stage of type `active`.
 
 Visualize exactly where issues are sitting across your custom lifecycle stages on the dashboard:
 <picture>
@@ -242,7 +242,7 @@ docker compose up --build
 ```
 *Your dashboard will be available at `http://localhost:8501`.*
 
-The image listens on `0.0.0.0`, so the server refuses to start with the default admin password: `ADMIN_PASSWORD` must be set to a secret value (in `.env` for compose, or `-e ADMIN_PASSWORD=...` for `docker run`). Set `SEED_LOCAL_DATA=true` in `.env` (see `.env.example`) to seed 1000 synthetic issues into a fresh evaluation instance. It is skipped when `insights.db` has a project or an issue, when `data/processed/issues_*.parquet` exists (left by an earlier deployment), or when `GITLAB_TOKEN` or `PROJECT_IDS` is set, so it never mixes synthetic data into a real deployment.
+The image listens on `0.0.0.0`, so the server refuses to start with the default admin password: `ADMIN_PASSWORD` must be set to a secret value (in `.env` for compose, or `-e ADMIN_PASSWORD=...` for `docker run`). Set `SEED_LOCAL_DATA=true` in `.env` (see `.env.example`) to seed 1000 synthetic issues into a fresh evaluation instance; also empty `GITLAB_TOKEN` there, because `.env.example` sets it to a placeholder. It is skipped when `insights.db` has a project or an issue, when `data/processed/issues_*.parquet` exists (left by an earlier deployment), or when `GITLAB_TOKEN` or `PROJECT_IDS` is set, so it never mixes synthetic data into a real deployment.
 
 Without compose:
 
@@ -291,7 +291,7 @@ Ensure you provide a Personal Access Token with the `read_api` scope, and specif
 ### 2. Configure Your Rules
 Rules determine how issues are classified (Bug, Feature, etc.), which labels place an issue in which workflow stage, how issues are grouped into contexts, and which quality checks apply.
 
-**In the dashboard (no file editing):** open the settings menu (the gear button in the top bar), choose **Edit rules**, and enter the admin password (`ADMIN_PASSWORD`, default `admin`) to unlock direct edit mode. Rule-backed panels (**Open Mix**, **Workflow State**, **Issue Quality Signals**, and the **ScopeBar**) display an **Edit** button that opens an anchored popover right next to the chart, while the edit bar at the top gives quick access to **Impact**, **Contexts**, **Projects**, **YAML** (direct YAML editor preserving comments), **Rule colours**, and **Earlier versions**. Each row shows live before/after issue counts and an inline colour swatch for the active theme. **Save & apply** writes the rules and reloads the dashboard. If a rule file cannot be read, or is valid but has no effect (a project claimed twice, or a second file for all other projects), the edit bar lists it with the reason, and **Edit YAML** next to an unreadable file opens it for repair. If a project's rules cannot be applied, the project is left out of the dashboard and a banner below the top bar names the team and the reason.
+**In the dashboard (no file editing):** open the settings menu (the gear button in the top bar), choose **Edit rules**, and enter the admin password (`ADMIN_PASSWORD`, default `admin`) to unlock direct edit mode. Rule-backed panels (**Open Mix**, **Workflow State**, **Issue Quality Signals**, and the **ScopeBar**) display an **Edit** button that opens an anchored popover right next to the chart, while the edit bar at the top gives quick access to **Impact**, **Contexts**, **Projects**, **YAML** (direct YAML editor preserving comments), and, under **More**, **Rule colours** and **Earlier versions**. Each row shows live before/after issue counts and an inline colour swatch for the active theme. **Save & apply** writes the rules and reloads the dashboard. If a rule file cannot be read, or is valid but has no effect (a project claimed twice, or a second file for all other projects), the edit bar lists it with the reason, and **Edit YAML** next to an unreadable file opens it for repair. If a project's rules cannot be applied, the project is left out of the dashboard and a banner below the top bar names the team and the reason.
 
 **Personal appearance themes:** open the settings menu (the gear button in the top bar) and choose **Appearance…** (no admin login needed) to switch between **Dark / Light** mode and popular personal themes (**Bahonavi Insights**, **Catppuccin Mocha/Latte**, **Dracula / Alucard**, **GitHub**, **Nord**, **Tokyo Night / Day**, and **Gruvbox**). Choices are saved in your browser (`localStorage`) and do not affect other users.
 
@@ -325,7 +325,7 @@ npm run data
 ```
 This CLI allows you to reseed specific projects, delete or reset them, and adjust the assignment rates or team sizes for realistic testing. `npm run seed -- --count 1000 --inject-errors` writes synthetic issues into `data/insights.db` directly. See [`apps/server/README.md`](apps/server/README.md).
 
-> **AI Support**: A dedicated `SKILL.md` is provided in the repository to help AI assistants automatically detect, manage, and interact with the local data manager on your behalf.
+> **AI Support**: A dedicated skill (`.agents/skills/local-data-manager/SKILL.md`) is provided in the repository to help AI assistants automatically detect, manage, and interact with the local data manager on your behalf.
 
 ---
 

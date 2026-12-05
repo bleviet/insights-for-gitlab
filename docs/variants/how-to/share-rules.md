@@ -26,7 +26,8 @@ Remote profile, because it shows the server's rules.
 ## Import a rule set
 
 1. Switch to the instance that should receive the rules (a different profile,
-   or open the other server). Click **Edit** to unlock editing. Save or
+   or open the other server). Unlock editing there as in step 1 of the export.
+   Save or
    discard any unsaved change first. **Import YAML** is greyed out while you
    have unsaved changes.
 2. Click **More**, then **Import YAML**. The **Import rules (YAML)** dialog
@@ -36,7 +37,7 @@ Remote profile, because it shows the server's rules.
    letters, digits, `-` and `_`. The name must start with a letter or digit.
 5. Read the preview. Insights checks the file like a saved rule set and shows how
    many issues it affects and which counts change, for example
-   `Open: 12 -> 9 (-3)`. If the file has problems, they are listed and the
+   `P1: 12 → 9 (−3)`. If the file has problems, they are listed and the
    button stays off.
 6. Click **Import**. If the name already exists, the button reads **Replace**.
 

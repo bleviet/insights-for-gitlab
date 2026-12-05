@@ -60,7 +60,7 @@ on that machine.
 | Logs | The **Insights for GitLab** channel in the **Output** panel |
 
 A Remote profile stores no issues and no rules. Deleting a profile deletes its
-folder and its secret.
+folder and its secrets (read and write token).
 
 ## Desktop app
 
@@ -87,7 +87,7 @@ The app data folder is named after the app identifier,
 | Window size and position | Remembered by the app. We did not check where the file is. |
 | Logs | The console only. There is no log file. |
 
-Deleting a profile removes its folder and its keychain entry.
+Deleting a profile removes its folder and its keychain entries.
 
 ## Browser data (all variants that show the web page)
 

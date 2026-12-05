@@ -53,6 +53,13 @@ A normal sync has these parts:
   issues show it after some syncs, and until then they count from the last
   update, which can be too low. If these requests fail, for example because of a
   permission error, Insights logs a warning and the sync still succeeds.
+- **Merge requests.** Insights also keeps each project's merge requests: the
+  open ones, and the merged and closed ones updated in the last 90 days. This
+  runs for every project in each sync, also projects with no changed issues.
+  A list that did not change costs one request. For new or changed merge
+  requests it reads which issues they are linked to, at most 200 merge requests
+  per sync. If these requests fail, Insights logs a warning and the sync still
+  succeeds.
 
 Insights syncs at most three projects at once, and waits when GitLab asks it to
 slow down. If one project fails, for example with a permission error, Insights

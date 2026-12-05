@@ -65,12 +65,15 @@ written as that one user. Use it only on a private, single-user server.
   in a request header, so use HTTPS or a trusted network. Without HTTPS, anyone
   on the network path could read it.
 - The code we checked does not call other services. The fonts are included in
-  the app. We have not audited the third-party packages that Insights uses.
+  the app. One exception: a desktop build with in-app updates asks the update
+  address once at start whether a new version exists. We have not audited the third-party packages that Insights uses.
 
 ## The admin password
 
 On the server, rule changes and sync jobs need the admin password
-(`ADMIN_PASSWORD`). Reading the dashboard needs no password. After a correct
+(`ADMIN_PASSWORD`). One exception: a person who connected their own GitLab
+token in the drawer can start a sync of one tracked project that the token can
+see (with `GITLAB_DEFAULT_USER_TOKEN` set, anyone can). Reading the dashboard needs no password. After a correct
 password, the server sets a session cookie.
 
 Because the Docker image listens on all addresses, the server refuses to start

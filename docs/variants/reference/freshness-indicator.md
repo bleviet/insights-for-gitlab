@@ -21,7 +21,7 @@ The pill picks the first state that applies, from the top of this table:
 |---|---|---|---|---|
 | 1 | Syncing | `Syncing…` | `Syncing…` | A sync is running. |
 | 2 | Error | `Sync error · 4h ago` (or `Sync error` with no time) | `Error` | At least one project has a stored error from its last sync. |
-| 3 | Unknown | `Never synced` or `Last sync: <text>` | `Never`, or `?` for a last-sync text | There is no last-sync time. |
+| 3 | Unknown | `Never synced` or `Last sync: <text>` | `Never`, or `Synced` for a last-sync text | There is no last-sync time. |
 | 4 | Fresh | `Updated 3m ago` | `3m` | The last sync was less than 15 minutes ago. |
 | 5 | Aging | `Updated 6h ago` | `6h` | The last sync was 15 minutes to 24 hours ago. |
 | 6 | Stale | `Stale · 2d ago` | `2d` | The last sync was more than 24 hours ago. |
