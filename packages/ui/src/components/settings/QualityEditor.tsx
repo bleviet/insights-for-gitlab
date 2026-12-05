@@ -124,6 +124,15 @@ export function QualityEditor({
         <p className="settings-hint">Add an issue type first to set per-type requirements.</p>
       )}
 
+      {[problems["validation.required_labels"], problems["validation.required_fields"]].map(
+        (message) =>
+          message && (
+            <p key={message} className="settings-error-text" role="alert">
+              {message}
+            </p>
+          ),
+      )}
+
       {typeNames.map((type, t) => {
         const id = `settings-quality-${t}`;
         const fields = validation.required_fields[type] ?? [];

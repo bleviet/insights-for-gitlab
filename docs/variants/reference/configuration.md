@@ -15,7 +15,7 @@ substitution in `.env`.
 |---|---|---|
 | `GITLAB_URL` | `https://gitlab.com` | Base address of your GitLab. |
 | `GITLAB_TOKEN` | none | Token the server uses to sync, and to read tracked projects. Scope `read_api` is enough. |
-| `GITLAB_DEFAULT_USER_TOKEN` | none | A token the issue drawer uses when the user has not connected their own. It can write comments and labels. Use only on a private, single-user server. |
+| `GITLAB_DEFAULT_USER_TOKEN` | none | A token the issue drawer uses when the user has not connected their own. Anyone who can open the server then comments and edits as that user, and can start project syncs. Use only on a private, single-user server. |
 | `PROJECT_IDS` | none | Comma-separated whole numbers. Empty entries are ignored. If empty, the server syncs the projects it already knows. A value such as `1,abc` stops startup. |
 | `ADMIN_PASSWORD` | `admin` | Password for admin actions. See the guard below. |
 | `HOST` | `127.0.0.1` (the Docker image sets `0.0.0.0`) | Address the server listens on. |

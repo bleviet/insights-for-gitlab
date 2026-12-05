@@ -62,6 +62,30 @@ describe("set and check", () => {
     assert.equal(lock.packages["apps/server"].dependencies["@insights-for-gitlab/core"], "^2031.12.0");
   });
 
+  it("rewrites the file names and the tag in the docs, and catches a reworded doc", () => {
+    main(["set", "2034.07"], work, quiet);
+    const read = (file) => readFileSync(join(work, file), "utf8");
+    assert.match(read("docs/variants/tutorials/1-server-docker.md"), /Insights for GitLab 2034\.7\.0 listening/);
+    assert.equal(read("docs/variants/tutorials/2-vscode.md").match(/insights-for-gitlab-2034\.7\.0\.vsix/g)?.length, 3);
+    const desktop = read("docs/variants/tutorials/3-desktop.md");
+    assert.equal(desktop.match(/Insights\.for\.GitLab_2034\.7\.0_/g)?.length, 8);
+    assert.match(desktop, /for example `v2034\.07`/);
+    assert.match(desktop, /`2034\.7\.0` is the version of release `v2034\.07`/);
+    assert.match(read("docs/variants/reference/variants-at-a-glance.md"), /\(latest `v2034\.07`\)/);
+    const build = read("docs/variants/how-to/build-from-source.md");
+    assert.match(build, /apps\/vscode\/insights-for-gitlab-2034\.7\.0\.vsix/);
+    assert.match(build, /Replace\s+`2034\.7\.0` if it differs/);
+    assert.deepEqual(findMismatches(work, parseTag("v2034.07")), []);
+
+    const path = join(work, "docs/variants/tutorials/2-vscode.md");
+    const original = read("docs/variants/tutorials/2-vscode.md");
+    writeFileSync(path, original.replace("insights-for-gitlab-2034.7.0.vsix", "the .vsix file"));
+    assert.deepEqual(findMismatches(work, parseTag("v2034.07")), [
+      "docs/variants/tutorials/2-vscode.md: found 2 version fields, expected at least 3",
+    ]);
+    writeFileSync(path, original);
+  });
+
   it("detects a file that was left behind", () => {
     main(["set", "2032.01"], work, quiet);
     const path = join(work, "apps/desktop/src-tauri/Cargo.toml");

@@ -138,8 +138,8 @@ Skipping synthetic generation: the database already has issues.
 
 This is on purpose. The server never mixes demo data into real data.
 
-- For a demo, start without `GITLAB_TOKEN` and `PROJECT_IDS`. Do not copy
-  `.env.example` to `.env`; it contains a placeholder token.
+- For a demo, start without `GITLAB_TOKEN` and `PROJECT_IDS`. A `.env`
+  copied from `.env.example` leaves both empty.
 - If the database already has data, use a new data folder or volume.
 - The log also skips seeding when Parquet files from an older
   deployment exist at `data/processed/issues_*.parquet`.

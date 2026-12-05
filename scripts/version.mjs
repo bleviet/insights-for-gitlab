@@ -89,6 +89,49 @@ export function targets(root) {
     },
     { file: "apps/desktop/src-tauri/Cargo.toml", rules: [{ pattern: /(\[package\]\r?\n(?:(?!\[)[^\n]*\n)*?version = ")([^"]*)(")/, value: "version" }] },
     { file: "apps/desktop/src-tauri/Cargo.lock", rules: [{ pattern: /(name = "insights-for-gitlab-desktop"\r?\nversion = ")([^"]*)(")/, value: "version" }] },
+    ...docTargets(),
+  ];
+}
+
+const SEMVER = String.raw`\d+\.\d+\.\d+`;
+const TAG = String.raw`v\d{4}\.\d{2}`;
+
+/**
+ * The docs name files of the current release (a .vsix, the desktop installers)
+ * and its tag. Each pattern is specific to those places, so the examples that
+ * explain the version scheme are left alone; `min` is the number of places
+ * today, so a reworded doc fails `check` instead of going stale unnoticed.
+ */
+function docTargets() {
+  return [
+    {
+      file: "docs/variants/tutorials/1-server-docker.md",
+      rules: [{ pattern: new RegExp(`(Insights for GitLab )(${SEMVER})( listening)`), value: "version" }],
+    },
+    {
+      file: "docs/variants/tutorials/2-vscode.md",
+      rules: [{ pattern: new RegExp(`(insights-for-gitlab-)(${SEMVER})(\\.vsix)`, "g"), value: "version", min: 3 }],
+    },
+    {
+      file: "docs/variants/tutorials/3-desktop.md",
+      rules: [
+        { pattern: new RegExp(`(latest release, for example \`)(${TAG})(\`)`), value: "tag" },
+        { pattern: new RegExp(`(file names below, \`)(${SEMVER})(\` is the version of release )`), value: "version" },
+        { pattern: new RegExp(`(is the version of release \`)(${TAG})(\`)`), value: "tag" },
+        { pattern: new RegExp(`(Insights\\.for\\.GitLab_)(${SEMVER})(_)`, "g"), value: "version", min: 8 },
+      ],
+    },
+    {
+      file: "docs/variants/reference/variants-at-a-glance.md",
+      rules: [{ pattern: new RegExp(`(\\(latest \`)(${TAG})(\`\\))`), value: "tag" }],
+    },
+    {
+      file: "docs/variants/how-to/build-from-source.md",
+      rules: [
+        { pattern: new RegExp(`(apps/vscode/insights-for-gitlab-)(${SEMVER})(\\.vsix)`), value: "version" },
+        { pattern: new RegExp(`(Replace\\s+\`)(${SEMVER})(\` if it differs)`), value: "version" },
+      ],
+    },
   ];
 }
 

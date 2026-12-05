@@ -8,8 +8,7 @@ mouse.
 It works the same in the browser, the VS Code extension and the desktop app.
 Press `?` at any time for the cheat sheet. It has a tab for the list, the
 drawer, the charts and the keys that work everywhere (global), opens on the one
-you are in, and the arrow keys switch tabs once a tab has the focus (press
-`Tab` to reach it). The complete reference is in
+you are in, and the arrow keys switch tabs. The complete reference is in
 the [README](../../../README.md#keyboard-shortcuts).
 
 ![The cheat sheet on its List tab, with paired keys such as j / k](../../images/screenshots/hp_keys.png)

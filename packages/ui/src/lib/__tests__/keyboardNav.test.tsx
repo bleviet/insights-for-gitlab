@@ -1156,6 +1156,21 @@ describe("cheat sheet and preference", () => {
       expect(selected()).toEqual(["Charts"]);
     });
 
+    it("switches with the arrow keys from anywhere in the dialog, keeping the focus where it is", async () => {
+      await renderApp();
+      press("?", { shiftKey: true });
+      const dialog = screen.getByRole("dialog", { name: "Keyboard shortcuts" });
+      const close = within(dialog).getByRole("button", { name: "Close" });
+      expect(close).toHaveFocus();
+      press("ArrowRight", {}, close);
+      expect(selected()).toEqual(["Drawer"]);
+      expect(close).toHaveFocus();
+      press("ArrowLeft", {}, close);
+      press("ArrowLeft", {}, close);
+      expect(selected()).toEqual(["Global"]);
+      expect(tabs().map((tab) => tab.getAttribute("tabindex"))).toEqual(["-1", "-1", "-1", "0"]);
+    });
+
     it("shows pairs on one row and folds the numbered keys on every tab", async () => {
       await renderApp();
       press("?", { shiftKey: true });

@@ -110,7 +110,7 @@ What Insights does with a file that has a problem:
 | Two files have an empty `project_ids` | Only the first by file name is the default rule set. The other has no effect, and in edit mode the edit bar says so. |
 | A regex that Insights cannot translate | The file loads. Only that pattern never matches. |
 | A stage `type` that is not `active`, `waiting` or `completed`, or an empty matcher | The file loads. The app refuses to save such a file until you fix it. |
-| `required_labels` or `required_fields` without a `type` category | The file loads, but its projects cannot be processed. They are missing from the dashboard, and a banner says why. |
+| `required_labels` or `required_fields` without a `type` category | The app refuses to save or import it. A file edited by hand still loads, but its projects cannot be processed: they are missing from the dashboard, and a banner says why. |
 
 The reasons are listed in [Rules YAML
 reference](../reference/rules-yaml.md#messages). To fix a file that cannot be read

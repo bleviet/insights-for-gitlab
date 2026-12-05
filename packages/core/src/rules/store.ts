@@ -954,6 +954,25 @@ export function validateRuleSet(
     checkPatterns(patterns, `validation.required_labels.${issueType}`, problems);
   }
 
+  if (!rule.classification.has("type")) {
+    if (rule.validation.required_labels.size > 0) {
+      problems.push({
+        path: "validation.required_labels",
+        message:
+          "Required labels need a type classification. " +
+          "Add a type (for example Bug or Feature) or remove the required labels.",
+      });
+    }
+    if (rule.validation.required_fields.size > 0) {
+      problems.push({
+        path: "validation.required_fields",
+        message:
+          "Required fields need a type classification. " +
+          "Add a type (for example Bug or Feature) or remove the required fields.",
+      });
+    }
+  }
+
   if (rule.validation.stale_threshold_days < 1) {
     problems.push({
       path: "validation.stale_threshold_days",

@@ -225,8 +225,9 @@ validation:
 | `required_fields` | mapping, type name to list of field names | `{}` | Open issues of this type need these fields filled. Finding: `MISSING_FIELD`. The form offers `assignee`, `milestone`, `description`, `impact`, `priority`. A name that is not a field of the issue is skipped. |
 
 The type names in `required_labels` and `required_fields` are the value names of
-`classification.type`. Both keys need a `type` category in the same rule set. If
-the rule set has `required_labels` or `required_fields` but no `type` category,
+`classification.type`. Both keys need a `type` category in the same rule set. The
+form, **Save YAML** and import refuse a rule set without one (`Required labels
+need a type classification. ...`). If a file edited by hand on disk has `required_labels` or `required_fields` but no `type` category,
 and the project has at least one open issue, Insights cannot apply the rules. The
 whole project is left out of the dashboard, closed issues included. A banner
 below the top bar names the team and the reason, and the freshness popover shows

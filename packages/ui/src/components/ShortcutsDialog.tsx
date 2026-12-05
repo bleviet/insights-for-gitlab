@@ -29,24 +29,17 @@ export function ShortcutsDialog({ initialTab, enabled, onChangeEnabled, onClose 
     };
   }, []);
 
-  const handleTabKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>) => {
-    const index = CHEAT_SHEET_TABS.indexOf(tab);
-    const last = CHEAT_SHEET_TABS.length - 1;
-    const target =
-      event.key === "ArrowRight"
-        ? (index + 1) % CHEAT_SHEET_TABS.length
-        : event.key === "ArrowLeft"
-          ? (index + last) % CHEAT_SHEET_TABS.length
-          : event.key === "Home"
-            ? 0
-            : event.key === "End"
-              ? last
-              : null;
-    const next = target === null ? undefined : CHEAT_SHEET_TABS[target];
+  const selectTab = (target: number, focusTab: boolean) => {
+    const next = CHEAT_SHEET_TABS[target];
     if (!next) return;
-    event.preventDefault();
     setTab(next);
-    tabRefs.current.get(next)?.focus();
+    if (focusTab) tabRefs.current.get(next)?.focus();
+  };
+
+  const handleTabKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>) => {
+    if (event.key !== "Home" && event.key !== "End") return;
+    event.preventDefault();
+    selectTab(event.key === "Home" ? 0 : CHEAT_SHEET_TABS.length - 1, true);
   };
 
   const handleKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
@@ -54,6 +47,14 @@ export function ShortcutsDialog({ initialTab, enabled, onChangeEnabled, onClose 
       // Marked as handled so the window listener of the keymap does not toggle it open again.
       event.preventDefault();
       onClose();
+      return;
+    }
+    if ((event.key === "ArrowRight" || event.key === "ArrowLeft") && !event.altKey && !event.ctrlKey && !event.metaKey) {
+      // From any control of the dialog; the focus moves with the selection only when it is on a tab already.
+      event.preventDefault();
+      const step = event.key === "ArrowRight" ? 1 : CHEAT_SHEET_TABS.length - 1;
+      const onTab = event.target instanceof HTMLElement && event.target.getAttribute("role") === "tab";
+      selectTab((CHEAT_SHEET_TABS.indexOf(tab) + step) % CHEAT_SHEET_TABS.length, onTab);
       return;
     }
     if (event.key !== "Tab") return;

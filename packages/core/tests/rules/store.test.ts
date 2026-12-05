@@ -309,6 +309,34 @@ describe("validate_rule_set", () => {
     ]);
   });
 
+  it("requires a type classification for required labels and fields", () => {
+    const withoutType = rule({ project_ids: [1] });
+    withoutType.validation.required_labels.set("Bug", ["type::bug"]);
+    withoutType.validation.required_fields.set("Bug", ["assignee"]);
+    expect(validateRuleSet(withoutType, new Map())).toEqual([
+      {
+        path: "validation.required_labels",
+        message:
+          "Required labels need a type classification. " +
+          "Add a type (for example Bug or Feature) or remove the required labels.",
+      },
+      {
+        path: "validation.required_fields",
+        message:
+          "Required fields need a type classification. " +
+          "Add a type (for example Bug or Feature) or remove the required fields.",
+      },
+    ]);
+
+    const withType = rule({
+      project_ids: [1],
+      classification: new Map([["type", new Map([["Bug", match(["type::bug"])]])]]),
+    });
+    withType.validation.required_labels.set("Bug", ["type::bug"]);
+    withType.validation.required_fields.set("Bug", ["assignee"]);
+    expect(validateRuleSet(withType, new Map())).toEqual([]);
+  });
+
   it("flags two default sets", () => {
     const problems = validateRuleSet(rule(), new Map([["other", rule()]]));
     expect(problems.map((p) => p.path)).toEqual(["project_ids"]);

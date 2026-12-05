@@ -143,7 +143,10 @@ git push origin v2026.02
 ```
 
 `node scripts/version.mjs check v2026.02` verifies that the tag and all files
-agree; CI runs it first and fails on a mismatch.
+agree; CI runs it first and fails on a mismatch. `set` also updates the version
+and tag in the file names and examples of the tutorials and the reference
+pages, and `check` fails when one of those lines is reworded so that the
+version is no longer found.
 
 Pushing the tag starts `.github/workflows/release.yml`. It checks the version,
 runs the type check and the tests, creates one draft GitHub release named after
