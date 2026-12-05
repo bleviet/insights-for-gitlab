@@ -466,7 +466,7 @@ describe("IssueDrawer", () => {
     renderDrawer();
 
     expect(await screen.findByText("Steps to reproduce")).toBeInTheDocument();
-    expect(screen.getByLabelText("Connect GitLab account")).toHaveAttribute("type", "password");
+    expect(screen.getByLabelText("Read only (read_api)")).toHaveAttribute("type", "password");
     expect(screen.getByRole("button", { name: "Connect" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Comment" })).not.toBeInTheDocument();
   });
@@ -696,7 +696,7 @@ describe("IssueDrawer", () => {
     });
     renderDrawer();
 
-    expect(await screen.findByLabelText("Connect GitLab account")).toBeInTheDocument();
+    expect(await screen.findByLabelText("Read only (read_api)")).toBeInTheDocument();
     expect(localStorage.getItem("insights_gitlab_token")).toBeNull();
   });
 
@@ -717,7 +717,7 @@ describe("IssueDrawer", () => {
     userStatus = 401;
     renderDrawer();
 
-    expect(await screen.findByLabelText("Connect GitLab account")).toBeInTheDocument();
+    expect(await screen.findByLabelText("Read only (read_api)")).toBeInTheDocument();
     expect(localStorage.getItem("insights_gitlab_token")).toBeNull();
   });
 
@@ -846,7 +846,7 @@ describe("IssueDrawer", () => {
     });
     renderDrawer();
 
-    const input = await screen.findByLabelText("Connect GitLab account");
+    const input = await screen.findByLabelText("Read only (read_api)");
     fireEvent.change(input, { target: { value: "glpat-new" } });
     fireEvent.click(screen.getByRole("button", { name: "Connect" }));
 

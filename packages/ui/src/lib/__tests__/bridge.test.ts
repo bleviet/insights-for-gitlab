@@ -7,7 +7,7 @@ import {
   type InsightsHostEvent,
   type InsightsRpcRequest,
 } from "../bridge";
-import { setGitLabToken, clearGitLabToken } from "../gitlabToken";
+import { setGitLabToken, setGitLabWriteToken, clearGitLabToken, clearGitLabWriteToken } from "../gitlabToken";
 import { ApiError } from "../transport";
 
 type Handler = (message: unknown) => void;
@@ -291,7 +291,10 @@ describe("saveProfile write token", () => {
 });
 
 describe("GitLab token forwarding", () => {
-  afterEach(() => clearGitLabToken());
+  afterEach(() => {
+    clearGitLabToken();
+    clearGitLabWriteToken();
+  });
 
   it("appends the webview's token as the last argument of every GitLab call", async () => {
     const calls: Record<string, unknown[]> = {};
@@ -426,6 +429,72 @@ describe("GitLab token forwarding", () => {
       removeChildItem: [1, 2, 6, "glpat-me"],
       updateIssueDescription: [1, 2, "text", "2026-01-02T00:00:00.000Z", "glpat-me"],
       syncProject: [1, "glpat-me"],
+    });
+  });
+
+  describe("the read and the write token", () => {
+    const calls: Record<string, unknown[]> = {};
+    const bridge = () => {
+      for (const key of Object.keys(calls)) delete calls[key];
+      const record = (name: string) => async (...params: unknown[]) => {
+        calls[name] = params;
+        return {};
+      };
+      const names = [
+        "fetchMe",
+        "fetchTodos",
+        "fetchIssueDetail",
+        "previewIssueMarkdown",
+        "syncProject",
+        "postIssueNote",
+        "markTodoDone",
+        "fetchIssueEditState",
+      ];
+      const bus = loopback((req) =>
+        handleRpcRequest(Object.fromEntries(names.map((n) => [n, record(n)])), req),
+      );
+      return new VsCodeBridgeTransport(bus.post, bus.onMessage);
+    };
+    const callAll = async (transport: VsCodeBridgeTransport) => {
+      await transport.fetchMe();
+      await transport.fetchTodos();
+      await transport.fetchIssueDetail(1, 2);
+      await transport.previewIssueMarkdown(1, "# hi");
+      await transport.syncProject(1);
+      await transport.postIssueNote(1, 2, "hi");
+      await transport.markTodoDone(7);
+      await transport.fetchIssueEditState(1, 2);
+    };
+
+    it("reads with the read token and writes with the write token", async () => {
+      setGitLabToken("glpat-r");
+      setGitLabWriteToken("glpat-w");
+      await callAll(bridge());
+
+      expect(calls).toEqual({
+        fetchMe: ["glpat-r"],
+        fetchTodos: ["glpat-r"],
+        fetchIssueDetail: [1, 2, "glpat-r"],
+        previewIssueMarkdown: [1, "# hi", "glpat-r"],
+        syncProject: [1, "glpat-r"],
+        postIssueNote: [1, 2, "hi", "glpat-w"],
+        markTodoDone: [7, "glpat-w"],
+        fetchIssueEditState: [1, 2, "glpat-w"],
+      });
+    });
+
+    it("writes with the read token when no write token is saved", async () => {
+      setGitLabToken("glpat-r");
+      await callAll(bridge());
+
+      expect(calls.postIssueNote).toEqual([1, 2, "hi", "glpat-r"]);
+      expect(calls.markTodoDone).toEqual([7, "glpat-r"]);
+      expect(calls.fetchIssueEditState).toEqual([1, 2, "glpat-r"]);
+    });
+
+    it("sends null to write without any token, leaving the profile's token to the host", async () => {
+      await callAll(bridge());
+      expect(calls.postIssueNote).toEqual([1, 2, "hi", null]);
     });
   });
 

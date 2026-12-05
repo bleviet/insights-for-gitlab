@@ -169,7 +169,7 @@ describe("table columns", () => {
 
   it("renders the same headers as before with the default layout", () => {
     renderPanel();
-    expect(headers()).toEqual(["Title", "Context", "Stage", "Priority", "In stage", "Milestone", "Assignee"]);
+    expect(headers()).toEqual(["Title", "Context", "Stage", "Priority", "In stage", "Milestone", "Assignee", "Merge requests"]);
     expect(titles()).toEqual(["Beta", "Zeta", "↳Alpha"]);
   });
 
@@ -192,7 +192,7 @@ describe("table columns", () => {
     renderPanel();
     openPicker();
     fireEvent.click(box("Stage"));
-    expect(headers()).toEqual(["Title", "Context", "Priority", "In stage", "Milestone", "Assignee"]);
+    expect(headers()).toEqual(["Title", "Context", "Priority", "In stage", "Milestone", "Assignee", "Merge requests"]);
     expect(stored()).not.toBeNull();
   });
 
@@ -324,7 +324,7 @@ describe("table columns", () => {
     expect(grip).not.toHaveAttribute("tabindex");
     fireEvent.pointerDown(grip as Element, { pointerId: 1, button: 0, clientY: 150 });
     fireEvent.pointerMove(document, { pointerId: 1, clientY: 45 });
-    expect(headers()).toEqual(["Title", "Milestone", "Context", "Stage", "Priority", "In stage", "Assignee"]);
+    expect(headers()).toEqual(["Title", "Milestone", "Context", "Stage", "Priority", "In stage", "Assignee", "Merge requests"]);
     fireEvent.pointerUp(document, { pointerId: 1 });
     fireEvent.pointerMove(document, { pointerId: 1, clientY: 100 });
     expect(headers()[1]).toBe("Milestone");
@@ -465,6 +465,7 @@ describe("table columns", () => {
   });
 
   it("keeps the Quality hints column, and its sort, while it is the sorted column on a page without hints", () => {
+    localStorage.setItem(TABLE_COLUMNS_STORAGE_KEY, serializeLayout(toggleColumn(DEFAULT_LAYOUT, "quality_hints")));
     const many = Array.from({ length: 12 }, (_, i) =>
       makeIssue(10 + i, `Issue ${10 + i}`, {
         days_in_stage: 100 - i,
@@ -493,7 +494,7 @@ describe("table columns", () => {
     fireEvent.click(box("Team"));
     cleanup();
     renderPanel();
-    expect(headers()).toEqual(["Title", "Context", "Priority", "In stage", "Milestone", "Assignee", "Team"]);
+    expect(headers()).toEqual(["Title", "Context", "Priority", "In stage", "Milestone", "Assignee", "Merge requests", "Team"]);
   });
 
   it("resets to the default layout and forgets the stored one", () => {
@@ -502,7 +503,7 @@ describe("table columns", () => {
     fireEvent.click(box("Stage"));
     fireEvent.click(screen.getByRole("button", { name: "Move Assignee up" }));
     fireEvent.click(screen.getByRole("button", { name: "Reset to default" }));
-    expect(headers()).toEqual(["Title", "Context", "Stage", "Priority", "In stage", "Milestone", "Assignee"]);
+    expect(headers()).toEqual(["Title", "Context", "Stage", "Priority", "In stage", "Milestone", "Assignee", "Merge requests"]);
     expect(box("Stage")).toBeChecked();
     expect(stored()).toBeNull();
   });
@@ -516,10 +517,10 @@ describe("table columns", () => {
     expect(titles()).toEqual(["Beta", "Zeta", "↳Alpha"]);
   });
 
-  it("counts the group row across the columns when Quality hints is removed", async () => {
+  it("counts the group row across the columns when Merge requests is removed", async () => {
     localStorage.setItem(
       TABLE_COLUMNS_STORAGE_KEY,
-      serializeLayout(toggleColumn(DEFAULT_LAYOUT, "quality_hints")),
+      serializeLayout(toggleColumn(DEFAULT_LAYOUT, "merge_requests")),
     );
     renderPanel({ facets: { query: "zeta", desc: true } });
     const cell = await waitFor(() => {
@@ -532,6 +533,7 @@ describe("table columns", () => {
   });
 
   it("counts the group row as before while Quality hints is a column without hints", async () => {
+    localStorage.setItem(TABLE_COLUMNS_STORAGE_KEY, serializeLayout(toggleColumn(DEFAULT_LAYOUT, "quality_hints")));
     renderPanel({ facets: { query: "zeta", desc: true } });
     const cell = await waitFor(() => {
       const found = document.querySelector(".issue-group-row td");
@@ -581,7 +583,7 @@ describe("table columns", () => {
     const file = layoutFile(toggleColumn(DEFAULT_LAYOUT, "stage"));
     chooseFile(file);
     await waitFor(() =>
-      expect(headers()).toEqual(["Title", "Context", "Priority", "In stage", "Milestone", "Assignee"]),
+      expect(headers()).toEqual(["Title", "Context", "Priority", "In stage", "Milestone", "Assignee", "Merge requests"]),
     );
     expect(stored()).toBe(serializeLayout(toggleColumn(DEFAULT_LAYOUT, "stage")));
     fireEvent.click(screen.getByRole("button", { name: "Reset to default" }));

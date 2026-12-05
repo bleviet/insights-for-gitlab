@@ -220,7 +220,7 @@ describe("MergeRequestPanel", () => {
   it("asks to connect without an identity, and waits while the identity is read", () => {
     const { rerender } = render(<Harness user={null} mergeRequests={[mergeRequest(1)]} />);
     expect(screen.getByText("Connect your GitLab account to see your merge requests.")).toBeInTheDocument();
-    expect(screen.getByLabelText("Connect GitLab account")).toBeInTheDocument();
+    expect(screen.getByLabelText("Read only (read_api)")).toBeInTheDocument();
     expect(screen.queryByRole("table")).toBeNull();
 
     rerender(<Harness user={null} meLoading mergeRequests={[mergeRequest(1)]} />);

@@ -2,7 +2,15 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../../App";
 import { ApiError } from "../transport";
-import { clearGitLabToken, GITLAB_TOKEN_STORAGE_KEY, setGitLabToken } from "../gitlabToken";
+import {
+  clearGitLabToken,
+  clearGitLabWriteToken,
+  getSavedGitLabWriteToken,
+  GITLAB_TOKEN_STORAGE_KEY,
+  GITLAB_WRITE_TOKEN_STORAGE_KEY,
+  setGitLabToken,
+  setGitLabWriteToken,
+} from "../gitlabToken";
 import { setHost, type InsightsHost } from "../host";
 import { dispatchCommand } from "../vimKeys";
 import type { DashboardPayload, GitLabUser } from "../types";
@@ -102,6 +110,7 @@ async function show(search = "") {
 beforeEach(() => {
   demo.on = false;
   clearGitLabToken();
+  clearGitLabWriteToken();
   window.history.replaceState(null, "", "/");
   fetchDashboard.mockReset().mockResolvedValue(payload);
   fetchMe.mockReset().mockResolvedValue(me);
@@ -113,6 +122,7 @@ beforeEach(() => {
 afterEach(() => {
   setHost(null);
   clearGitLabToken();
+  clearGitLabWriteToken();
   window.history.replaceState(null, "", "/");
 });
 
@@ -122,7 +132,8 @@ describe("the switch between the lists", () => {
     await show();
 
     expect(screen.queryByRole("group", { name: "List" })).toBeNull();
-    expect(screen.queryByRole("button", { name: /^(Merge requests|My merge requests)$/ })).toBeNull();
+    // "Merge requests" is the issue table's column header (a sort button), not a list switch.
+    expect(screen.queryByRole("button", { name: "My merge requests" })).toBeNull();
     expect(screen.getByRole("region", { name: "Issues" })).toBeInTheDocument();
     expect(window.location.search).toBe("");
   });
@@ -331,7 +342,7 @@ describe("the account menu", () => {
     expect(screen.getByText("Connect your GitLab account to see your merge requests.")).toBeInTheDocument();
     expect(screen.queryByRole("table")).toBeNull();
 
-    fireEvent.change(screen.getByLabelText("Connect GitLab account"), { target: { value: "glpat-new" } });
+    fireEvent.change(screen.getByLabelText("Read only (read_api)"), { target: { value: "glpat-new" } });
     fireEvent.click(screen.getByRole("button", { name: "Connect" }));
     expect(await screen.findByRole("table")).toBeInTheDocument();
     expect(screen.getByText("2 merge requests")).toBeInTheDocument();
@@ -415,11 +426,13 @@ describe("the account menu", () => {
 
   it("disconnects, forgetting the token and the identity", async () => {
     setGitLabToken("glpat-a");
+    setGitLabWriteToken("glpat-w");
     await show();
     await knownUser();
     pick("Disconnect GitLab account");
 
     expect(localStorage.getItem(GITLAB_TOKEN_STORAGE_KEY)).toBeNull();
+    expect(localStorage.getItem(GITLAB_WRITE_TOKEN_STORAGE_KEY)).toBeNull();
     await waitFor(() => expect(account()).toHaveAttribute("aria-label", "Account: not connected"));
     expect(screen.queryByRole("menu")).toBeNull();
   });
@@ -430,7 +443,7 @@ describe("the account menu", () => {
       await show();
       await knownUser();
       pick("Update access token");
-      return screen.getByLabelText("Update access token");
+      return screen.getByLabelText("Read only (read_api)");
     };
 
     it("replaces the stored token and shows the new user in the header", async () => {
@@ -463,6 +476,92 @@ describe("the account menu", () => {
       expect(localStorage.getItem(GITLAB_TOKEN_STORAGE_KEY)).toBe("glpat-a");
     });
 
+    const writeInput = () => screen.getByLabelText("Read-write (api)");
+    const save = () => fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    it("has two password fields, the read-write one optional, with their hints", async () => {
+      const input = await openToken();
+      expect(input).toHaveAttribute("type", "password");
+      expect(writeInput()).toHaveAttribute("type", "password");
+      expect(screen.getByText("Reads your issues, merge requests and to-dos.")).toBeInTheDocument();
+      expect(
+        screen.getByText("Needed to comment, edit and create issues. Leave empty to only read."),
+      ).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+      expect(screen.queryByRole("button", { name: "Remove" })).toBeNull();
+
+      fireEvent.change(input, { target: { value: "glpat-new" } });
+      expect(screen.getByRole("button", { name: "Save" })).toBeEnabled();
+      save();
+      await screen.findByRole("menu", { name: "Account" });
+      expect(getSavedGitLabWriteToken()).toBeNull();
+    });
+
+    it("validates both tokens and saves them", async () => {
+      await openToken();
+      fireEvent.change(writeInput(), { target: { value: "glpat-w" } });
+      save();
+
+      expect(await screen.findByRole("menu", { name: "Account" })).toBeInTheDocument();
+      expect(fetchGitLabUser).toHaveBeenCalledWith("glpat-a");
+      expect(fetchGitLabUser).toHaveBeenCalledWith("glpat-w");
+      expect(localStorage.getItem(GITLAB_TOKEN_STORAGE_KEY)).toBe("glpat-a");
+      expect(getSavedGitLabWriteToken()).toBe("glpat-w");
+    });
+
+    it("refuses a read-write token that GitLab rejects, saving nothing", async () => {
+      const input = await openToken();
+      fetchGitLabUser.mockImplementation(async (token?: string | null) => {
+        if (token === "glpat-bad") throw new ApiError("GitLab rejected the access token.", 401);
+        return { ...me, scopes: null };
+      });
+      fireEvent.change(input, { target: { value: "glpat-new" } });
+      fireEvent.change(writeInput(), { target: { value: "glpat-bad" } });
+      save();
+
+      expect(await screen.findByRole("alert")).toHaveTextContent("Read-write token: GitLab rejected the access token.");
+      expect(screen.getByRole("dialog", { name: "GitLab account" })).toBeInTheDocument();
+      expect(localStorage.getItem(GITLAB_TOKEN_STORAGE_KEY)).toBe("glpat-a");
+      expect(getSavedGitLabWriteToken()).toBeNull();
+    });
+
+    it("refuses a read-write token of another user, saving nothing", async () => {
+      await openToken();
+      fetchGitLabUser.mockImplementation(async (token?: string | null) =>
+        token === "glpat-w" ? { ...me, username: "other", scopes: null } : { ...me, scopes: null },
+      );
+      fireEvent.change(writeInput(), { target: { value: "glpat-w" } });
+      save();
+
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "The read-write token belongs to another GitLab user than the read-only token.",
+      );
+      expect(getSavedGitLabWriteToken()).toBeNull();
+    });
+
+    it("shows no saved token, keeps the saved ones when left empty, and removes the read-write one with Remove and Save", async () => {
+      setGitLabWriteToken("glpat-w");
+      const input = await openToken();
+      expect(input).toHaveValue("");
+      expect(writeInput()).toHaveValue("");
+      expect(writeInput()).toHaveAttribute("placeholder", "Token saved; leave empty to keep it");
+
+      fireEvent.change(input, { target: { value: "glpat-new" } });
+      save();
+      await screen.findByRole("menu", { name: "Account" });
+      expect(localStorage.getItem(GITLAB_TOKEN_STORAGE_KEY)).toBe("glpat-new");
+      expect(getSavedGitLabWriteToken()).toBe("glpat-w");
+
+      pick("Update access token");
+      fireEvent.click(screen.getByRole("button", { name: "Remove the saved read-write token" }));
+      expect(writeInput()).toHaveAttribute("placeholder", "Will be removed on Save");
+      expect(getSavedGitLabWriteToken()).toBe("glpat-w");
+      save();
+      await screen.findByRole("menu", { name: "Account" });
+      expect(getSavedGitLabWriteToken()).toBeNull();
+      expect(localStorage.getItem(GITLAB_TOKEN_STORAGE_KEY)).toBe("glpat-new");
+    });
+
     it("goes back to the menu with Cancel and with Escape, without changing the token", async () => {
       await openToken();
       fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
@@ -470,7 +569,7 @@ describe("the account menu", () => {
       expect(screen.getByRole("menuitem", { name: "Update access token" })).toHaveFocus();
 
       pick("Update access token");
-      fireEvent.keyDown(screen.getByLabelText("Update access token"), { key: "Escape" });
+      fireEvent.keyDown(screen.getByLabelText("Read only (read_api)"), { key: "Escape" });
       expect(screen.getByRole("menu", { name: "Account" })).toBeInTheDocument();
       expect(localStorage.getItem(GITLAB_TOKEN_STORAGE_KEY)).toBe("glpat-a");
 
@@ -553,13 +652,13 @@ describe("Mine", () => {
     expect(screen.queryByRole("menu")).toBeNull();
     expect(screen.queryByRole("button", { name: /Assignee:/ })).toBeNull();
     expect(window.location.search).toBe("");
-    expect(within(dialog).getByLabelText("Connect GitLab account")).toHaveFocus();
+    expect(within(dialog).getByLabelText("Read only (read_api)")).toHaveFocus();
   });
 
   it("closes the connect form with Escape, returning the focus, and with Cancel", async () => {
     await show();
     fireEvent.click(account());
-    fireEvent.keyDown(screen.getByLabelText("Connect GitLab account"), { key: "Escape" });
+    fireEvent.keyDown(screen.getByLabelText("Read only (read_api)"), { key: "Escape" });
     expect(screen.queryByRole("dialog", { name: "GitLab account" })).toBeNull();
     expect(account()).toHaveFocus();
 
@@ -572,7 +671,7 @@ describe("Mine", () => {
   it("learns the identity after connecting, reading it again for the new token, and shows the menu", async () => {
     await show();
     fireEvent.click(account());
-    fireEvent.change(screen.getByLabelText("Connect GitLab account"), { target: { value: "glpat-new" } });
+    fireEvent.change(screen.getByLabelText("Read only (read_api)"), { target: { value: "glpat-new" } });
     fireEvent.click(screen.getByRole("button", { name: "Connect" }));
 
     await waitFor(() => expect(fetchMe).toHaveBeenCalledTimes(1));
@@ -603,7 +702,7 @@ describe("Mine", () => {
     const open = async () => {
       await show();
       pressM();
-      const input = screen.getByLabelText("Connect GitLab account");
+      const input = screen.getByLabelText("Read only (read_api)");
       fireEvent.change(input, { target: { value: "glpat-bad" } });
       return input;
     };
@@ -621,6 +720,33 @@ describe("Mine", () => {
       await act(async () => answer.reject(new ApiError("GitLab rejected the access token.", 401)));
       expect(await screen.findByRole("alert")).toHaveTextContent("GitLab rejected the access token.");
       expect(dialog()).not.toBeNull();
+    });
+
+    it("says the read-only token is required when only the read-write one is entered", async () => {
+      await show();
+      fireEvent.click(account());
+      fireEvent.change(screen.getByLabelText("Read-write (api)"), { target: { value: "glpat-w" } });
+      expect(screen.getByLabelText("Read only (read_api)")).toHaveAttribute("aria-required", "true");
+      fireEvent.click(screen.getByRole("button", { name: "Connect" }));
+
+      expect(await screen.findByRole("alert")).toHaveTextContent("Enter the read-only token too");
+      expect(localStorage.getItem(GITLAB_TOKEN_STORAGE_KEY)).toBeNull();
+      expect(getSavedGitLabWriteToken()).toBeNull();
+    });
+
+    it("drops the read-write token with a saved read-only token that GitLab now rejects", async () => {
+      setGitLabToken("glpat-old");
+      setGitLabWriteToken("glpat-w");
+      fetchMe.mockRejectedValue(new ApiError("GitLab rejected the access token.", 401));
+      fetchGitLabUser.mockImplementation(async (token?: string | null) => {
+        if (token === "glpat-old") throw new ApiError("GitLab rejected the access token.", 401);
+        return { ...me, scopes: null };
+      });
+      await show();
+      fireEvent.click(account());
+
+      await waitFor(() => expect(localStorage.getItem(GITLAB_TOKEN_STORAGE_KEY)).toBeNull());
+      expect(getSavedGitLabWriteToken()).toBeNull();
     });
 
     it("stays open when the window loses the focus", async () => {
@@ -663,7 +789,7 @@ describe("Mine", () => {
     it("shows the menu, not Mine, when it connects from the button", async () => {
       await show();
       fireEvent.click(account());
-      fireEvent.change(screen.getByLabelText("Connect GitLab account"), { target: { value: "glpat-new" } });
+      fireEvent.change(screen.getByLabelText("Read only (read_api)"), { target: { value: "glpat-new" } });
       fireEvent.click(screen.getByRole("button", { name: "Connect" }));
       expect(await screen.findByRole("menu", { name: "Account" })).toBeInTheDocument();
       await knownUser();
@@ -676,7 +802,7 @@ describe("Mine", () => {
       await screen.findByRole("region", { name: "Issues" });
       expect(mineIssues()).not.toBeNull();
       pressM();
-      fireEvent.change(screen.getByLabelText("Connect GitLab account"), { target: { value: "glpat-new" } });
+      fireEvent.change(screen.getByLabelText("Read only (read_api)"), { target: { value: "glpat-new" } });
       fireEvent.click(screen.getByRole("button", { name: "Connect" }));
 
       await waitFor(() => expect(fetchMe).toHaveBeenCalled());

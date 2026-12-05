@@ -70,7 +70,7 @@ The WebView or webview page is treated as less trusted than the host process: it
 **Token handling.**
 
 - GitLab PATs are stored only in `SecretStorage` or the OS keychain. They are never written to profile files, the database, or logs, and are passed as call arguments. A failing keychain is reported as an error; the token is not written to disk as a fallback.
-- The page may hold a token in `localStorage` (`insights_gitlab_token`) for drawer calls, as in the browser build; it is sent with each call as the last argument and takes precedence over the profile's token.
+- The page may hold a read-only token (`insights_gitlab_token`) and a read-write token (`insights_gitlab_write_token`) in `localStorage`, as in the browser build. Each call sends one of them as the last argument and it takes precedence over the profile's token: the read-only token for reads, the read-write token (else the read-only one) for writes and for `fetchIssueEditState`. The rpc signatures are unchanged. Without a saved token the argument is `null` and the profile's read or write token applies; with only a read-only token saved in the page, that token also serves writes and so overrides the profile's write token.
 - The Remote admin session cookie is kept by the host: in memory in the VS Code extension host, in the Rust HTTP client's cookie jar on desktop (the plugin persists the jar to a `.cookies` file in the app cache directory, so a session can survive a restart for as long as the server's cookie lives). The page cannot set a `Cookie` header.
 - Token values are used for the request only; the server and hosts do not log them.
 

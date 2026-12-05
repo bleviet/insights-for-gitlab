@@ -68,7 +68,7 @@ Insights flags an open issue that lacks a required field or label with
 `MISSING_FIELD` or `MISSING_LABEL`. The hints read `Missing required label:
 <matcher>` and `Missing <field> (required for <type>)`. Where to see them:
 
-- In the issue table, in the column **Quality hints**, and in the issue drawer.
+- In the issue table, in the column **Quality hints** (hidden by default: turn it on in **Columns**), and in the issue drawer.
   Board cards do not show them.
 - In the chart **Issue Quality Signals**, as the bars `Missing Label` and
   `Missing Field`. Click a bar to filter the list.

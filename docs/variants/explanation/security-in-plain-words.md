@@ -43,9 +43,12 @@ Insights uses the two for different jobs:
 | VS Code | In VS Code's secret storage, the read token and the optional write token under separate keys. Not in the profile list, not in the database, not in logs. |
 | Desktop | In the operating system keychain (one entry per token): Windows Credential Manager, macOS Keychain, or the Linux Secret Service. If the keychain does not work, the app shows an error. It does not write the token to a file instead. |
 
-The drawer token (the one with `api` scope) is kept in the browser or webview,
-in `localStorage` under the key `insights_gitlab_token`. It stays on that machine.
-**Disconnect** in the drawer removes it. The server uses such a token for one
+The drawer tokens are kept in the browser or webview, in `localStorage`: the
+read-only token (scope `read_api`, required) under the key `insights_gitlab_token`
+and the optional read-write token (scope `api`) under `insights_gitlab_write_token`.
+They stay on that machine. Reading uses the read-only token, and changes use the
+read-write token (the read-only token when there is none). **Disconnect**
+removes both. The server uses such a token for one
 request and does not store or log it.
 
 A server setting, `GITLAB_DEFAULT_USER_TOKEN`, supplies a drawer token for

@@ -20,15 +20,15 @@ interface AccountMenuProps {
 
 const CONNECT_HINT = (
   <>
-    Connect a personal access token with the <code>read_api</code> scope to see your issues, merge requests and
-    to-dos. It stays in this browser.
+    Connect a read-only personal access token to see your issues, merge requests and to-dos; add a read-write one to
+    comment, edit and create issues. They stay in this browser.
   </>
 );
 
 const UPDATE_HINT = (
   <>
-    Replace the saved token: <code>read_api</code> reads your issues, merge requests and to-dos; commenting and
-    editing need <code>api</code>. It stays in this browser.
+    Replace the saved tokens: the read-only one reads, the read-write one comments, edits and creates issues. A field
+    left empty keeps its token. They stay in this browser.
   </>
 );
 
@@ -72,8 +72,8 @@ function AccountPanel({
 
   const connecting: GitLabAccount = {
     ...account,
-    connect: async (token) => {
-      await account.connect(token);
+    connect: async (token, writeToken) => {
+      await account.connect(token, writeToken);
       connected.current = true;
     },
   };

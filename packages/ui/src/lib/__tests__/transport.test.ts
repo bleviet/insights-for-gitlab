@@ -100,6 +100,50 @@ describe("HttpTransport", () => {
     expect(init.body).toBe(JSON.stringify({ body: "hello" }));
   });
 
+  describe("the token of a GitLab call", () => {
+    const tokenOf = (): string | undefined => {
+      const [, init] = fetchMock.mock.calls[fetchMock.mock.calls.length - 1] as [string, RequestInit];
+      return (init.headers as Record<string, string>)["X-GitLab-Token"];
+    };
+    const reads: Array<[string, (t: HttpTransport) => Promise<unknown>]> = [
+      ["fetchMe", (t) => t.fetchMe()],
+      ["fetchTodos", (t) => t.fetchTodos()],
+      ["fetchIssueDetail", (t) => t.fetchIssueDetail(3, 7)],
+      ["fetchProjectMembers", (t) => t.fetchProjectMembers(3, "a")],
+      ["previewIssueMarkdown (a POST that renders)", (t) => t.previewIssueMarkdown(3, "# hi")],
+      ["syncProject (a POST that reads)", (t) => t.syncProject(3)],
+    ];
+    const writes: Array<[string, (t: HttpTransport) => Promise<unknown>]> = [
+      ["postIssueNote", (t) => t.postIssueNote(3, 7, "hi")],
+      ["deleteIssueNote", (t) => t.deleteIssueNote(3, 7, 9)],
+      ["updateIssueLabels", (t) => t.updateIssueLabels(3, 7, ["a"], [])],
+      ["markTodoDone", (t) => t.markTodoDone(5)],
+      ["fetchIssueEditState (a GET that decides editing)", (t) => t.fetchIssueEditState(3, 7)],
+    ];
+
+    beforeEach(() => fetchMock.mockImplementation(async () => jsonResponse({})));
+
+    it.each(reads)("reads with the read token: %s", async (_name, call) => {
+      localStorage.setItem("insights_gitlab_token", "glpat-r");
+      localStorage.setItem("insights_gitlab_write_token", "glpat-w");
+      await call(new HttpTransport());
+      expect(tokenOf()).toBe("glpat-r");
+    });
+
+    it.each(writes)("writes with the write token: %s", async (_name, call) => {
+      localStorage.setItem("insights_gitlab_token", "glpat-r");
+      localStorage.setItem("insights_gitlab_write_token", "glpat-w");
+      await call(new HttpTransport());
+      expect(tokenOf()).toBe("glpat-w");
+    });
+
+    it.each(writes)("writes with the read token when no write token is saved: %s", async (_name, call) => {
+      localStorage.setItem("insights_gitlab_token", "glpat-r");
+      await call(new HttpTransport());
+      expect(tokenOf()).toBe("glpat-r");
+    });
+  });
+
   it("encodes rule names and posts imports to the import endpoint", async () => {
     fetchMock.mockResolvedValue(jsonResponse({}));
     await new HttpTransport().importRuleText("a b", "team: x\n");

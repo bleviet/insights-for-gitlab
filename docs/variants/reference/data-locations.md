@@ -18,7 +18,7 @@ of each file (the newest 20 per rule set).
 | Rules | `<DATA_DIR>/rules/*.yaml`. Until this folder has a `*.yaml` file, the server uses the template in `packages/core/templates/rules/` (`INSIGHTS_RULES_TEMPLATE`). The first save from the dashboard writes the files to `<DATA_DIR>/rules/`. |
 | History | `<DATA_DIR>/rules/.history/` |
 | GitLab token | The server's environment: `GITLAB_TOKEN`, and optionally `GITLAB_DEFAULT_USER_TOKEN`. |
-| Users' drawer tokens | In each person's browser, in `localStorage` under the key `insights_gitlab_token`. Never on the server. |
+| Users' drawer tokens | In each person's browser, in `localStorage` under the keys `insights_gitlab_token` (read-only) and `insights_gitlab_write_token` (read-write, optional). Never on the server. |
 | Logs | Standard output of the process. With Docker: `docker logs <container>`. |
 | Data of the earlier Python server | `data/processed/`, `data/analytics/`, `data/state/`. The Node server ignores them. |
 

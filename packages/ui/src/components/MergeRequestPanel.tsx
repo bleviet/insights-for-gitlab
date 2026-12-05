@@ -162,8 +162,8 @@ export function MergeRequestPanel({
             what="merge requests"
             hint={
               <>
-                Picks out the merge requests you wrote, review or are assigned to. A personal access token with the{" "}
-                <code>read_api</code> scope is enough. It stays in this browser.
+                Picks out the merge requests you wrote, review or are assigned to. A read-only personal access token (
+                <code>read_api</code>) is enough. It stays in this browser.
               </>
             }
           />

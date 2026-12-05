@@ -20,7 +20,7 @@ const visibleIds = (layout: TableLayout): ColumnId[] =>
   layout.filter((column) => column.visible).map((column) => column.id);
 
 describe("the catalog and the default layout", () => {
-  it("shows the seven classic columns first, in their order, and hides the rest", () => {
+  it("shows seven columns first, in their order, and hides the rest", () => {
     expect(visibleIds(DEFAULT_LAYOUT)).toEqual([
       "context",
       "stage",
@@ -28,7 +28,7 @@ describe("the catalog and the default layout", () => {
       "days_in_stage",
       "milestone",
       "assignee",
-      "quality_hints",
+      "merge_requests",
     ]);
     expect(ids(DEFAULT_LAYOUT)).toEqual(COLUMN_CATALOG.map((column) => column.id));
     expect(COLUMN_CATALOG).toHaveLength(19);
@@ -168,9 +168,10 @@ describe("storage", () => {
 });
 
 describe("the merge requests column", () => {
-  it("is optional, hidden by default and added hidden to a layout stored before it existed", () => {
+  it("is shown by default in place of Quality hints, and added hidden to a layout stored before it existed", () => {
     expect(COLUMN_CATALOG.find((column) => column.id === "merge_requests")?.label).toBe("Merge requests");
-    expect(visibleIds(DEFAULT_LAYOUT)).not.toContain("merge_requests");
+    expect(visibleIds(DEFAULT_LAYOUT)).toContain("merge_requests");
+    expect(visibleIds(DEFAULT_LAYOUT)).not.toContain("quality_hints");
     const stored = parseLayout(serializeLayout(DEFAULT_LAYOUT.filter((column) => column.id !== "merge_requests")));
     expect(stored?.find((column) => column.id === "merge_requests")).toEqual({ id: "merge_requests", visible: false });
   });

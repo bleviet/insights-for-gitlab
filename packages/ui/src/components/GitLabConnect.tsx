@@ -1,34 +1,63 @@
 import { useCallback, useEffect, useId, useState, type FormEvent, type ReactNode } from "react";
 import { ApiError, clearGitLabCache, fetchGitLabUser } from "../lib/api";
-import { clearGitLabToken, getGitLabToken, setGitLabToken } from "../lib/gitlabToken";
+import {
+  clearGitLabToken,
+  clearGitLabWriteToken,
+  getGitLabToken,
+  getSavedGitLabWriteToken,
+  setGitLabToken,
+  setGitLabWriteToken,
+} from "../lib/gitlabToken";
 import type { GitLabUser } from "../lib/types";
 
 export interface GitLabAccount {
+  /** The read-only token. */
   token: string | null;
+  /** A read-write token is saved. */
+  hasWriteToken: boolean;
   user: GitLabUser | null;
-  /** The scopes GitLab reports for the token in use; null when unknown. */
+  /** The scopes GitLab reports for the token that writes (the read-write one if saved); null when unknown. */
   scopes: string[] | null;
   canWrite: boolean;
   usingDefault: boolean;
-  connect: (token: string) => Promise<void>;
+  /**
+   * Checks the tokens with GitLab and saves them. `token` null keeps the saved read-only token; `writeToken`
+   * undefined keeps the saved read-write token and null removes it. Throws, saving nothing, when GitLab
+   * refuses a token or the read-write token belongs to another user.
+   */
+  connect: (token: string | null, writeToken?: string | null) => Promise<void>;
   disconnect: () => void;
 }
 
 export function useGitLabAccount(serverWriteEnabled: boolean): GitLabAccount {
   const [token, setToken] = useState<string | null>(getGitLabToken);
+  const [hasWriteToken, setHasWriteToken] = useState(() => getSavedGitLabWriteToken() !== null);
   const [user, setUser] = useState<GitLabUser | null>(null);
   const [scopes, setScopes] = useState<string[] | null>(null);
   const usingDefault = !token && serverWriteEnabled;
 
   useEffect(() => {
     const stored = getGitLabToken();
+    const storedWrite = getSavedGitLabWriteToken();
     if (!stored && !serverWriteEnabled) return;
     let cancelled = false;
+    if (storedWrite) {
+      fetchGitLabUser(storedWrite)
+        .then((profile) => {
+          if (!cancelled && getSavedGitLabWriteToken() === storedWrite) setScopes(profile.scopes ?? null);
+        })
+        .catch((err: unknown) => {
+          if (!cancelled && err instanceof ApiError && err.status === 401 && getSavedGitLabWriteToken() === storedWrite) {
+            clearGitLabWriteToken();
+            setHasWriteToken(false);
+          }
+        });
+    }
     fetchGitLabUser(stored)
       .then((profile) => {
         if (!cancelled && getGitLabToken() === stored) {
           setUser(profile);
-          setScopes(profile.scopes ?? null);
+          if (!storedWrite) setScopes(profile.scopes ?? null);
         }
       })
       .catch((err: unknown) => {
@@ -39,39 +68,66 @@ export function useGitLabAccount(serverWriteEnabled: boolean): GitLabAccount {
           err.status === 401 &&
           getGitLabToken() === stored
         ) {
+          // The read-write token goes with it: writing as a user whose reading was refused would mix identities.
           clearGitLabToken();
+          clearGitLabWriteToken();
+          setHasWriteToken(false);
           setToken(null);
         }
       });
     return () => {
       cancelled = true;
     };
-  }, [token, serverWriteEnabled]);
+  }, [token, hasWriteToken, serverWriteEnabled]);
 
-  const connect = useCallback(async (nextToken: string) => {
+  const connect = useCallback(async (nextToken: string | null, nextWriteToken?: string | null) => {
     clearGitLabCache();
-    const profile = await fetchGitLabUser(nextToken);
-    setGitLabToken(nextToken);
-    setToken(nextToken);
+    const readToken = nextToken ?? getGitLabToken();
+    if (!readToken) throw new Error("Enter the read-only token too: it is required, the read-write one is optional.");
+    let profile;
+    try {
+      profile = await fetchGitLabUser(readToken);
+    } catch (err) {
+      throw new Error(`Read-only token: ${err instanceof Error ? err.message : "GitLab did not accept it"}`);
+    }
+    const writeToken = nextWriteToken === undefined ? getSavedGitLabWriteToken() : nextWriteToken;
+    let writeProfile = null;
+    if (writeToken !== null) {
+      try {
+        writeProfile = await fetchGitLabUser(writeToken);
+      } catch (err) {
+        throw new Error(`Read-write token: ${err instanceof Error ? err.message : "GitLab did not accept it"}`);
+      }
+      if (writeProfile.username !== profile.username) {
+        throw new Error("The read-write token belongs to another GitLab user than the read-only token.");
+      }
+    }
+    setGitLabToken(readToken);
+    if (writeToken === null) clearGitLabWriteToken();
+    else setGitLabWriteToken(writeToken);
+    setToken(readToken);
+    setHasWriteToken(writeToken !== null);
     setUser(profile);
-    setScopes(profile.scopes ?? null);
+    setScopes((writeProfile ?? profile).scopes ?? null);
   }, []);
 
   const disconnect = useCallback(() => {
     clearGitLabCache();
     clearGitLabToken();
+    clearGitLabWriteToken();
     setToken(null);
+    setHasWriteToken(false);
     setUser(null);
     setScopes(null);
   }, []);
 
-  return { token, user, scopes, canWrite: Boolean(token || serverWriteEnabled), usingDefault, connect, disconnect };
+  return { token, hasWriteToken, user, scopes, canWrite: Boolean(token || serverWriteEnabled), usingDefault, connect, disconnect };
 }
 
 const DRAWER_HINT = (
   <>
-    Comment and change labels as yourself with a personal access token that has the <code>api</code>{" "}
-    scope. It stays in this browser.
+    Comment and change labels as yourself with personal access tokens: a read-only one (<code>read_api</code>) and a
+    read-write one (<code>api</code>). They stay in this browser.
   </>
 );
 
@@ -89,20 +145,31 @@ export function ConnectForm({
   title?: string;
   submitLabel?: string;
 }) {
-  const inputId = useId();
-  const [value, setValue] = useState("");
+  const readId = useId();
+  const writeId = useId();
+  const titleId = useId();
+  const [readValue, setReadValue] = useState("");
+  const [writeValue, setWriteValue] = useState("");
+  /** "Remove" was chosen for the saved read-write token; Save applies it. */
+  const [removeWrite, setRemoveWrite] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const readTyped = readValue.trim();
+  const writeTyped = writeValue.trim();
+  const changed = readTyped !== "" || writeTyped !== "" || removeWrite;
+  const canSubmit = !busy && changed;
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    const trimmed = value.trim();
-    if (!trimmed) return;
+    if (!canSubmit) return;
     setBusy(true);
     setError(null);
     try {
-      await account.connect(trimmed);
-      setValue("");
+      await account.connect(readTyped || null, writeTyped || (removeWrite ? null : undefined));
+      setReadValue("");
+      setWriteValue("");
+      setRemoveWrite(false);
       onCancel?.();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not connect to GitLab");
@@ -112,20 +179,65 @@ export function ConnectForm({
   };
 
   return (
-    <form className="issue-drawer-connect" onSubmit={(e) => void handleSubmit(e)}>
-      <label htmlFor={inputId}>{title}</label>
+    <form className="issue-drawer-connect" aria-labelledby={titleId} onSubmit={(e) => void handleSubmit(e)}>
+      <span id={titleId} className="issue-drawer-connect-title">
+        {title}
+      </span>
       <p className="issue-drawer-dim">{hint}</p>
+      <label htmlFor={readId}>
+        Read only (<code>read_api</code>)
+      </label>
+      <input
+        id={readId}
+        type="password"
+        className="issue-drawer-input"
+        autoComplete="off"
+        placeholder={account.token ? "Token saved; leave empty to keep it" : "Personal access token"}
+        aria-describedby={`${readId}-hint`}
+        aria-required={account.token === null}
+        value={readValue}
+        onChange={(e) => setReadValue(e.target.value)}
+      />
+      <p id={`${readId}-hint`} className="issue-drawer-dim">
+        Reads your issues, merge requests and to-dos.
+      </p>
+      <label htmlFor={writeId}>
+        Read-write (<code>api</code>)
+      </label>
       <div className="issue-drawer-row">
         <input
-          id={inputId}
+          id={writeId}
           type="password"
           className="issue-drawer-input"
           autoComplete="off"
-          placeholder="Personal access token"
-          value={value}
-          onChange={(e) => setValue(e.target.value)}
+          placeholder={
+            removeWrite
+              ? "Will be removed on Save"
+              : account.hasWriteToken
+                ? "Token saved; leave empty to keep it"
+                : "Personal access token (optional)"
+          }
+          aria-describedby={`${writeId}-hint`}
+          value={writeValue}
+          onChange={(e) => setWriteValue(e.target.value)}
         />
-        <button type="submit" className="insights-btn-secondary" disabled={busy || !value.trim()}>
+        {account.hasWriteToken && (
+          <button
+            type="button"
+            className="issue-drawer-link"
+            onClick={() => setRemoveWrite((remove) => !remove)}
+            disabled={busy}
+            aria-label={removeWrite ? "Keep the saved read-write token" : "Remove the saved read-write token"}
+          >
+            {removeWrite ? "Keep" : "Remove"}
+          </button>
+        )}
+      </div>
+      <p id={`${writeId}-hint`} className="issue-drawer-dim">
+        Needed to comment, edit and create issues. Leave empty to only read.
+      </p>
+      <div className="issue-drawer-row">
+        <button type="submit" className="insights-btn-secondary" disabled={!canSubmit}>
           {busy ? "Connecting..." : submitLabel}
         </button>
         {onCancel && (

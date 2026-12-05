@@ -199,8 +199,8 @@ describe("TodoPanel", () => {
     renderPanel();
 
     expect(await screen.findByText("Connect your GitLab account to see your to-dos.")).toBeInTheDocument();
-    expect(screen.getByText("read_api")).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText("Connect GitLab account"), { target: { value: "  glpat-new " } });
+    expect(screen.getByText(/marking a to-do as done needs a read-write one/)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Read only (read_api)"), { target: { value: "  glpat-new " } });
     fireEvent.click(screen.getByRole("button", { name: "Connect" }));
 
     expect(await screen.findByText("Todo 1")).toBeInTheDocument();

@@ -1,4 +1,4 @@
-import { getGitLabToken } from "./gitlabToken";
+import { getGitLabToken, getGitLabWriteToken } from "./gitlabToken";
 import { ApiError, parseIssueConflict, type InsightsHostEvent, type InsightsTransport } from "./transport";
 
 export type { InsightsHostEvent };
@@ -609,7 +609,7 @@ export class VsCodeBridgeTransport implements InsightsTransport {
   }
 
   postIssueNote(projectId: number, iid: number, body: string): Promise<IssueDetail> {
-    return this.rpc.call("postIssueNote", [projectId, iid, body, getGitLabToken()]);
+    return this.rpc.call("postIssueNote", [projectId, iid, body, getGitLabWriteToken()]);
   }
 
   fetchIssueNotesBefore(
@@ -627,19 +627,19 @@ export class VsCodeBridgeTransport implements InsightsTransport {
     discussionId: string,
     body: string,
   ): Promise<IssueDetail> {
-    return this.rpc.call("replyToIssueNote", [projectId, iid, discussionId, body, getGitLabToken()]);
+    return this.rpc.call("replyToIssueNote", [projectId, iid, discussionId, body, getGitLabWriteToken()]);
   }
 
   updateIssueNote(projectId: number, iid: number, noteId: number, body: string): Promise<IssueDetail> {
-    return this.rpc.call("updateIssueNote", [projectId, iid, noteId, body, getGitLabToken()]);
+    return this.rpc.call("updateIssueNote", [projectId, iid, noteId, body, getGitLabWriteToken()]);
   }
 
   deleteIssueNote(projectId: number, iid: number, noteId: number): Promise<IssueDetail> {
-    return this.rpc.call("deleteIssueNote", [projectId, iid, noteId, getGitLabToken()]);
+    return this.rpc.call("deleteIssueNote", [projectId, iid, noteId, getGitLabWriteToken()]);
   }
 
   toggleReaction(projectId: number, iid: number, target: ReactionTarget, name: string): Promise<IssueDetail> {
-    return this.rpc.call("toggleReaction", [projectId, iid, target, name, getGitLabToken()]);
+    return this.rpc.call("toggleReaction", [projectId, iid, target, name, getGitLabWriteToken()]);
   }
 
   updateIssueLabels(
@@ -648,11 +648,11 @@ export class VsCodeBridgeTransport implements InsightsTransport {
     add: string[],
     remove: string[],
   ): Promise<IssueDetail> {
-    return this.rpc.call("updateIssueLabels", [projectId, iid, add, remove, getGitLabToken()]);
+    return this.rpc.call("updateIssueLabels", [projectId, iid, add, remove, getGitLabWriteToken()]);
   }
 
   fetchIssueEditState(projectId: number, iid: number): Promise<IssueEditState> {
-    return this.rpc.call("fetchIssueEditState", [projectId, iid, getGitLabToken()]);
+    return this.rpc.call("fetchIssueEditState", [projectId, iid, getGitLabWriteToken()]);
   }
 
   fetchProjectMembers(projectId: number, query: string): Promise<IssueMember[]> {
@@ -672,7 +672,7 @@ export class VsCodeBridgeTransport implements InsightsTransport {
   }
 
   createIssue(projectId: number, fields: NewIssueFields): Promise<CreatedIssue> {
-    return this.rpc.call("createIssue", [projectId, fields, getGitLabToken()]);
+    return this.rpc.call("createIssue", [projectId, fields, getGitLabWriteToken()]);
   }
 
   fetchProjectMergeRequests(projectId: number, query: string): Promise<MergeRequestSuggestion[]> {
@@ -688,7 +688,7 @@ export class VsCodeBridgeTransport implements InsightsTransport {
   }
 
   markTodoDone(id: number): Promise<{ ok: boolean }> {
-    return this.rpc.call("markTodoDone", [id, getGitLabToken()]);
+    return this.rpc.call("markTodoDone", [id, getGitLabWriteToken()]);
   }
 
   fetchGroupEpics(projectId: number, query: string): Promise<EpicSuggestions> {
@@ -710,7 +710,7 @@ export class VsCodeBridgeTransport implements InsightsTransport {
       iid,
       assigneeIds,
       expectedArg(expected),
-      getGitLabToken(),
+      getGitLabWriteToken(),
     ]);
   }
 
@@ -725,7 +725,7 @@ export class VsCodeBridgeTransport implements InsightsTransport {
       iid,
       milestoneId,
       expectedArg(expected),
-      getGitLabToken(),
+      getGitLabWriteToken(),
     ]);
   }
 
@@ -734,7 +734,7 @@ export class VsCodeBridgeTransport implements InsightsTransport {
     iid: number,
     stateEvent: "close" | "reopen",
   ): Promise<IssueDetail> {
-    return this.rpc.call("updateIssueState", [projectId, iid, stateEvent, getGitLabToken()]);
+    return this.rpc.call("updateIssueState", [projectId, iid, stateEvent, getGitLabWriteToken()]);
   }
 
   updateIssueDueDate(
@@ -748,7 +748,7 @@ export class VsCodeBridgeTransport implements InsightsTransport {
       iid,
       dueDate,
       expectedArg(expected),
-      getGitLabToken(),
+      getGitLabWriteToken(),
     ]);
   }
 
@@ -758,7 +758,7 @@ export class VsCodeBridgeTransport implements InsightsTransport {
       iid,
       title,
       expectedArg(expected),
-      getGitLabToken(),
+      getGitLabWriteToken(),
     ]);
   }
 
@@ -773,7 +773,7 @@ export class VsCodeBridgeTransport implements InsightsTransport {
       iid,
       weight,
       expectedArg(expected),
-      getGitLabToken(),
+      getGitLabWriteToken(),
     ]);
   }
 
@@ -790,24 +790,24 @@ export class VsCodeBridgeTransport implements InsightsTransport {
       targetProjectId,
       targetIid,
       linkType,
-      getGitLabToken(),
+      getGitLabWriteToken(),
     ]);
   }
 
   removeIssueLink(projectId: number, iid: number, issueLinkId: number): Promise<IssueDetail> {
-    return this.rpc.call("removeIssueLink", [projectId, iid, issueLinkId, getGitLabToken()]);
+    return this.rpc.call("removeIssueLink", [projectId, iid, issueLinkId, getGitLabWriteToken()]);
   }
 
   addChildItem(projectId: number, iid: number, childIid: number): Promise<IssueDetail> {
-    return this.rpc.call("addChildItem", [projectId, iid, childIid, getGitLabToken()]);
+    return this.rpc.call("addChildItem", [projectId, iid, childIid, getGitLabWriteToken()]);
   }
 
   createChildTask(projectId: number, iid: number, title: string): Promise<IssueDetail> {
-    return this.rpc.call("createChildTask", [projectId, iid, title, getGitLabToken()]);
+    return this.rpc.call("createChildTask", [projectId, iid, title, getGitLabWriteToken()]);
   }
 
   removeChildItem(projectId: number, iid: number, childIid: number): Promise<IssueDetail> {
-    return this.rpc.call("removeChildItem", [projectId, iid, childIid, getGitLabToken()]);
+    return this.rpc.call("removeChildItem", [projectId, iid, childIid, getGitLabWriteToken()]);
   }
 
   updateIssueDescription(
@@ -821,7 +821,7 @@ export class VsCodeBridgeTransport implements InsightsTransport {
       iid,
       description,
       updatedAt,
-      getGitLabToken(),
+      getGitLabWriteToken(),
     ]);
   }
 

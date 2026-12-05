@@ -2,7 +2,6 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { IssuePanel } from "../../components/IssuePanel";
 import { mergeRequestsByIssue } from "../mergeRequests";
-import { DEFAULT_LAYOUT, serializeLayout, TABLE_COLUMNS_STORAGE_KEY, toggleColumn } from "../tableColumns";
 import type { MergeRequestItem } from "../types";
 import { issue, mergeRequest } from "./listTestData";
 
@@ -46,22 +45,18 @@ function renderTable(mergeRequests: MergeRequestItem[], onShowIssue = vi.fn()) {
   return onShowIssue;
 }
 
-const showColumn = () =>
-  localStorage.setItem(TABLE_COLUMNS_STORAGE_KEY, serializeLayout(toggleColumn(DEFAULT_LAYOUT, "merge_requests")));
-
 const cell = (issueId: number) => {
   const index = screen.getAllByRole("columnheader").findIndex((th) => th.textContent === "Merge requests");
   return document.querySelector(`tr[data-issue-id="${issueId}"]`)?.querySelectorAll("td")[index] as HTMLElement;
 };
 
 describe("the Merge requests column", () => {
-  it("is hidden by default", () => {
+  it("is shown by default", () => {
     renderTable([mergeRequest(1, { issue_ids: [1] })]);
-    expect(screen.queryByRole("columnheader", { name: "Merge requests" })).toBeNull();
+    expect(screen.getByRole("columnheader", { name: "Merge requests" })).toBeInTheDocument();
   });
 
   it("lists the merge requests of an issue as !iid links to GitLab with the full title as tooltip", () => {
-    showColumn();
     renderTable(
       [
         mergeRequest(10, { issue_ids: [1], title: "Fix everything in the login flow" }),
@@ -82,7 +77,6 @@ describe("the Merge requests column", () => {
   });
 
   it("shows the first three and +n, and a click on a link does not open the drawer", () => {
-    showColumn();
     const onShowIssue = vi.fn();
     renderTable(
       [10, 11, 12, 13, 14].map((id) => mergeRequest(id, { issue_ids: [1] })),
@@ -101,7 +95,6 @@ describe("the Merge requests column", () => {
   });
 
   it("sorts by the number of merge requests", () => {
-    showColumn();
     renderTable([mergeRequest(10, { issue_ids: [2] }), mergeRequest(11, { issue_ids: [2, 3] })]);
 
     const titles = () => Array.from(document.querySelectorAll("tbody tr .issue-title-text")).map((el) => el.textContent);
@@ -121,7 +114,6 @@ describe("the Merge requests column", () => {
 
 describe("the Merge requests column title", () => {
   it("shows a draft's title without its prefix as the tooltip", () => {
-    showColumn();
     renderTable([mergeRequest(10, { issue_ids: [1], draft: true, title: "[Draft] Fix login" })]);
     expect(within(cell(1)).getByRole("link")).toHaveAttribute("title", "Draft · Fix login");
   });
@@ -137,7 +129,6 @@ describe("the state icons of the Merge requests column", () => {
   const icon = (link: HTMLElement) => link.querySelector("svg");
 
   it("shows open and draft first, then merged, then closed, with a state color class, icon, label and title", () => {
-    showColumn();
     renderTable(states());
 
     const links = within(cell(1)).getAllByRole("link");
@@ -163,7 +154,6 @@ describe("the state icons of the Merge requests column", () => {
   });
 
   it("shows a closed one with its icon, label and date", () => {
-    showColumn();
     renderTable(states().filter((item) => item.state === "closed"));
 
     const link = within(cell(1)).getByRole("link");
@@ -174,7 +164,6 @@ describe("the state icons of the Merge requests column", () => {
   });
 
   it("orders each group by the newest update first", () => {
-    showColumn();
     renderTable([
       mergeRequest(1, { issue_ids: [1], updated_at: "2026-01-01T00:00:00Z" }),
       mergeRequest(2, { issue_ids: [1], updated_at: "2026-01-03T00:00:00Z" }),
@@ -184,7 +173,6 @@ describe("the state icons of the Merge requests column", () => {
   });
 
   it("counts a merge request without a state as open", () => {
-    showColumn();
     const { state: _state, ...old } = mergeRequest(10, { issue_ids: [1] });
     renderTable([old as MergeRequestItem]);
 

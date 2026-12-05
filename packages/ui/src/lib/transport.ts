@@ -35,7 +35,7 @@ import type {
   SyncSchedulerStatus,
   ThemeMode,
 } from "./types";
-import { getGitLabToken } from "./gitlabToken";
+import { getGitLabToken, getGitLabWriteToken } from "./gitlabToken";
 
 export class ApiError extends Error {
   readonly status: number;
@@ -286,6 +286,11 @@ function gitLabHeaders(token: string | null = getGitLabToken()): Record<string, 
   return token ? { "X-GitLab-Token": token } : {};
 }
 
+/** The headers of a call that changes GitLab, or that decides whether the user may: the write token, else the read token. */
+function gitLabWriteHeaders(): Record<string, string> {
+  return gitLabHeaders(getGitLabWriteToken());
+}
+
 function issuePath(projectId: number, iid: number): string {
   return `/api/gitlab/projects/${projectId}/issues/${iid}`;
 }
@@ -467,7 +472,7 @@ export class HttpTransport implements InsightsTransport {
   postIssueNote(projectId: number, iid: number, body: string): Promise<IssueDetail> {
     return this.request<IssueDetail>(`${issuePath(projectId, iid)}/notes`, {
       method: "POST",
-      headers: gitLabHeaders(),
+      headers: gitLabWriteHeaders(),
       body: JSON.stringify({ body }),
     });
   }
@@ -492,14 +497,14 @@ export class HttpTransport implements InsightsTransport {
   ): Promise<IssueDetail> {
     return this.request<IssueDetail>(
       `${issuePath(projectId, iid)}/discussions/${encodeURIComponent(discussionId)}/notes`,
-      { method: "POST", headers: gitLabHeaders(), body: JSON.stringify({ body }) },
+      { method: "POST", headers: gitLabWriteHeaders(), body: JSON.stringify({ body }) },
     );
   }
 
   updateIssueNote(projectId: number, iid: number, noteId: number, body: string): Promise<IssueDetail> {
     return this.request<IssueDetail>(`${issuePath(projectId, iid)}/notes/${noteId}`, {
       method: "PUT",
-      headers: gitLabHeaders(),
+      headers: gitLabWriteHeaders(),
       body: JSON.stringify({ body }),
     });
   }
@@ -507,14 +512,14 @@ export class HttpTransport implements InsightsTransport {
   deleteIssueNote(projectId: number, iid: number, noteId: number): Promise<IssueDetail> {
     return this.request<IssueDetail>(`${issuePath(projectId, iid)}/notes/${noteId}`, {
       method: "DELETE",
-      headers: gitLabHeaders(),
+      headers: gitLabWriteHeaders(),
     });
   }
 
   toggleReaction(projectId: number, iid: number, target: ReactionTarget, name: string): Promise<IssueDetail> {
     return this.request<IssueDetail>(`${issuePath(projectId, iid)}/reactions`, {
       method: "POST",
-      headers: gitLabHeaders(),
+      headers: gitLabWriteHeaders(),
       body: JSON.stringify(target.kind === "note" ? { name, note_id: target.note_id } : { name }),
     });
   }
@@ -527,14 +532,14 @@ export class HttpTransport implements InsightsTransport {
   ): Promise<IssueDetail> {
     return this.request<IssueDetail>(`${issuePath(projectId, iid)}/labels`, {
       method: "PUT",
-      headers: gitLabHeaders(),
+      headers: gitLabWriteHeaders(),
       body: JSON.stringify({ add, remove }),
     });
   }
 
   fetchIssueEditState(projectId: number, iid: number): Promise<IssueEditState> {
     return this.request<IssueEditState>(`${issuePath(projectId, iid)}/edit`, {
-      headers: gitLabHeaders(),
+      headers: gitLabWriteHeaders(),
     });
   }
 
@@ -567,7 +572,7 @@ export class HttpTransport implements InsightsTransport {
   createIssue(projectId: number, fields: NewIssueFields): Promise<CreatedIssue> {
     return this.request<CreatedIssue>(`/api/gitlab/projects/${projectId}/issues`, {
       method: "POST",
-      headers: gitLabHeaders(),
+      headers: gitLabWriteHeaders(),
       body: JSON.stringify(fields),
     });
   }
@@ -597,7 +602,7 @@ export class HttpTransport implements InsightsTransport {
   markTodoDone(id: number): Promise<{ ok: boolean }> {
     return this.request<{ ok: boolean }>(`/api/gitlab/todos/${id}/done`, {
       method: "POST",
-      headers: gitLabHeaders(),
+      headers: gitLabWriteHeaders(),
     });
   }
 
@@ -617,7 +622,7 @@ export class HttpTransport implements InsightsTransport {
   ): Promise<IssueDetail> {
     return this.request<IssueDetail>(`${issuePath(projectId, iid)}/assignees`, {
       method: "PUT",
-      headers: gitLabHeaders(),
+      headers: gitLabWriteHeaders(),
       body: JSON.stringify({ assignee_ids: assigneeIds, expected_assignee_ids: expected }),
     });
   }
@@ -630,7 +635,7 @@ export class HttpTransport implements InsightsTransport {
   ): Promise<IssueDetail> {
     return this.request<IssueDetail>(`${issuePath(projectId, iid)}/milestone`, {
       method: "PUT",
-      headers: gitLabHeaders(),
+      headers: gitLabWriteHeaders(),
       body: JSON.stringify({ milestone_id: milestoneId, expected_milestone_id: expected }),
     });
   }
@@ -642,7 +647,7 @@ export class HttpTransport implements InsightsTransport {
   ): Promise<IssueDetail> {
     return this.request<IssueDetail>(`${issuePath(projectId, iid)}/state`, {
       method: "PUT",
-      headers: gitLabHeaders(),
+      headers: gitLabWriteHeaders(),
       body: JSON.stringify({ state_event: stateEvent }),
     });
   }
@@ -655,7 +660,7 @@ export class HttpTransport implements InsightsTransport {
   ): Promise<IssueDetail> {
     return this.request<IssueDetail>(`${issuePath(projectId, iid)}/due-date`, {
       method: "PUT",
-      headers: gitLabHeaders(),
+      headers: gitLabWriteHeaders(),
       body: JSON.stringify({ due_date: dueDate, expected_due_date: expected }),
     });
   }
@@ -663,7 +668,7 @@ export class HttpTransport implements InsightsTransport {
   updateIssueTitle(projectId: number, iid: number, title: string, expected?: string): Promise<IssueDetail> {
     return this.request<IssueDetail>(`${issuePath(projectId, iid)}/title`, {
       method: "PUT",
-      headers: gitLabHeaders(),
+      headers: gitLabWriteHeaders(),
       body: JSON.stringify({ title, expected_title: expected }),
     });
   }
@@ -676,7 +681,7 @@ export class HttpTransport implements InsightsTransport {
   ): Promise<IssueDetail> {
     return this.request<IssueDetail>(`${issuePath(projectId, iid)}/weight`, {
       method: "PUT",
-      headers: gitLabHeaders(),
+      headers: gitLabWriteHeaders(),
       body: JSON.stringify({ weight, expected_weight: expected }),
     });
   }
@@ -690,7 +695,7 @@ export class HttpTransport implements InsightsTransport {
   ): Promise<IssueDetail> {
     return this.request<IssueDetail>(`${issuePath(projectId, iid)}/links`, {
       method: "POST",
-      headers: gitLabHeaders(),
+      headers: gitLabWriteHeaders(),
       body: JSON.stringify({
         target_project_id: targetProjectId,
         target_issue_iid: targetIid,
@@ -702,14 +707,14 @@ export class HttpTransport implements InsightsTransport {
   removeIssueLink(projectId: number, iid: number, issueLinkId: number): Promise<IssueDetail> {
     return this.request<IssueDetail>(`${issuePath(projectId, iid)}/links/${issueLinkId}`, {
       method: "DELETE",
-      headers: gitLabHeaders(),
+      headers: gitLabWriteHeaders(),
     });
   }
 
   addChildItem(projectId: number, iid: number, childIid: number): Promise<IssueDetail> {
     return this.request<IssueDetail>(`${issuePath(projectId, iid)}/children`, {
       method: "POST",
-      headers: gitLabHeaders(),
+      headers: gitLabWriteHeaders(),
       body: JSON.stringify({ child_iid: childIid }),
     });
   }
@@ -717,7 +722,7 @@ export class HttpTransport implements InsightsTransport {
   createChildTask(projectId: number, iid: number, title: string): Promise<IssueDetail> {
     return this.request<IssueDetail>(`${issuePath(projectId, iid)}/children/new`, {
       method: "POST",
-      headers: gitLabHeaders(),
+      headers: gitLabWriteHeaders(),
       body: JSON.stringify({ title }),
     });
   }
@@ -725,7 +730,7 @@ export class HttpTransport implements InsightsTransport {
   removeChildItem(projectId: number, iid: number, childIid: number): Promise<IssueDetail> {
     return this.request<IssueDetail>(`${issuePath(projectId, iid)}/children/${childIid}`, {
       method: "DELETE",
-      headers: gitLabHeaders(),
+      headers: gitLabWriteHeaders(),
     });
   }
 
@@ -737,7 +742,7 @@ export class HttpTransport implements InsightsTransport {
   ): Promise<IssueDetail> {
     return this.request<IssueDetail>(`${issuePath(projectId, iid)}/description`, {
       method: "PUT",
-      headers: gitLabHeaders(),
+      headers: gitLabWriteHeaders(),
       body: JSON.stringify({ description, updated_at: updatedAt }),
     });
   }

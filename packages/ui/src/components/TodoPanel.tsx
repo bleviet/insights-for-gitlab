@@ -267,8 +267,8 @@ export function TodoPanel({ issues, doneIds, controls, onShowIssue, shortcutsEna
           rejected={problem.rejected}
           hint={
             <>
-              Reads only your own to-dos with a personal access token that has the <code>read_api</code> scope;
-              marking a to-do as done needs <code>api</code>. It stays in this browser.
+              Reads only your own to-dos with a read-only personal access token (<code>read_api</code>); marking a
+              to-do as done needs a read-write one (<code>api</code>). They stay in this browser.
             </>
           }
         />
