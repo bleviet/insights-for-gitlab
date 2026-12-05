@@ -372,6 +372,10 @@ export function useDrawerZone({ rootRef, issueId, enabled, onNotify }: UseDrawer
     scrollAfterRender: () => {
       scrollNext.current = true;
     },
+    /** Marks the cursor again after its items were re-rendered outside the drawer's own render (a filter that removed and restored them). */
+    refresh: () => {
+      if (zoneRef.current) place(zoneRef.current, false);
+    },
     announce: setAnnouncement,
   };
 }

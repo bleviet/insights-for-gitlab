@@ -13,7 +13,7 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
-import { createPortal } from "react-dom";
+import { createPortal, flushSync } from "react-dom";
 import {
   ArrowLeft,
   ArrowRight,
@@ -3268,15 +3268,14 @@ export function IssueDrawer({
       case "zone.order": {
         if (section !== "activity") return true;
         const group = id === "zone.filter" ? ACTIVITY_FILTER_GROUP : ACTIVITY_ORDER_GROUP;
-        // The filter switches between the two views of the comments; "History only" goes to "Comments only".
-        const pressed = root.querySelector(`${group} button[aria-pressed="true"]`)?.textContent;
-        const wanted = pressed === "Comments only" ? "All activity" : "Comments only";
-        const target =
-          id === "zone.filter"
-            ? [...root.querySelectorAll<HTMLButtonElement>(`${group} button`)].find((b) => b.textContent === wanted)
-            : root.querySelector<HTMLButtonElement>(`${group} button:not([aria-pressed="true"])`);
+        // The filter cycles through its buttons in order (all, comments, history); the order has two.
+        const buttons = [...root.querySelectorAll<HTMLButtonElement>(`${group} button`)];
+        const current = buttons.findIndex((b) => b.getAttribute("aria-pressed") === "true");
+        const target = buttons.length > 0 ? buttons[(current + 1) % buttons.length] : undefined;
         zone.scrollAfterRender();
-        target?.click();
+        // Render the new view now, so the cursor can be put back on its comment (History only removes the comments).
+        flushSync(() => target?.click());
+        zone.refresh();
         return true;
       }
       default:

@@ -221,7 +221,7 @@ export const BINDINGS: readonly Binding[] = [
   { id: "zone.open", keys: [["g", "x"]], when: "zone", group: "Drawer", label: "Open the item in GitLab" },
   { id: "zone.reply", keys: [["r"]], when: "zone", group: "Drawer", label: "Reply to the thread under the cursor (elsewhere: write a comment)" },
   { id: "zone.edit", keys: [["e"]], when: "zone", group: "Drawer", label: "Edit the comment under the cursor (elsewhere: edit the description)" },
-  { id: "zone.filter", keys: [["f"]], when: "zone", group: "Drawer", label: "In the activity: switch between comments only and all" },
+  { id: "zone.filter", keys: [["f"]], when: "zone", group: "Drawer", label: "In the activity: cycle all, comments only, history only" },
   { id: "zone.order", keys: [["o"]], when: "zone", group: "Drawer", label: "In the activity: switch between oldest and newest first" },
   { id: "drawer.back", keys: [["H"]], when: ["drawer", "zone"], group: "Drawer", label: "Back to the previous issue" },
   { id: "drawer.forward", keys: [["L"]], when: ["drawer", "zone"], group: "Drawer", label: "Forward to the next issue" },

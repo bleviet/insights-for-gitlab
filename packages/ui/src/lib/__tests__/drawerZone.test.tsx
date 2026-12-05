@@ -577,7 +577,7 @@ describe("activity", () => {
     expect(windowOpen).toHaveBeenCalledWith("https://gitlab.example.com/g/p/-/issues/7#note_3", "_blank", "noopener,noreferrer");
   });
 
-  it("f switches the filter and o the order, keeping the cursor on its comment", async () => {
+  it("f cycles the filter and o switches the order, keeping the cursor on its comment", async () => {
     await setup();
     const pressed = (name: string) => within(screen.getByRole("group", { name })).getByRole("button", { pressed: true });
     press("5");
@@ -589,7 +589,12 @@ describe("activity", () => {
     expect(screen.queryByText("changed the description")).toBeNull();
     expect(cursorOf()).toHaveTextContent("Second comment");
     press("f");
+    expect(pressed("Activity filter")).toHaveTextContent("History only");
+    expect(screen.getByText("changed the description")).toBeInTheDocument();
+    expect(screen.queryByText("Second comment")).toBeNull();
+    press("f");
     expect(pressed("Activity filter")).toHaveTextContent("All activity");
+    expect(cursorOf()).toHaveTextContent("Second comment");
 
     press("o");
     expect(pressed("Activity order")).toHaveTextContent("Newest first");
