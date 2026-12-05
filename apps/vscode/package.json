@@ -2,7 +2,7 @@
   "name": "@insights-for-gitlab/vscode",
   "displayName": "Insights for GitLab",
   "description": "See where every GitLab issue stands without leaving VS Code: charts that filter, fast search, a board by stage, and comment, edit and branch from any issue.",
-  "version": "2026.6.0",
+  "version": "2026.7.0",
   "publisher": "bahonavi",
   "license": "MIT",
   "private": true,
@@ -132,7 +132,7 @@
     "test:integration": "node test-integration/run.mjs"
   },
   "dependencies": {
-    "@insights-for-gitlab/core": "^2026.6.0"
+    "@insights-for-gitlab/core": "^2026.7.0"
   },
   "devDependencies": {
     "@types/mocha": "10.0.10",

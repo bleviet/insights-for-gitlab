@@ -27,15 +27,15 @@ You need:
 
 Open the releases page of the repository
 (<https://github.com/bleviet/insights-for-gitlab/releases>) and find
-the latest release, for example `v2026.06`. Download the file for your system (or use the file you built yourself). In the file names below, `2026.6.0` is the version of release `v2026.06`; another release has a different version:
+the latest release, for example `v2026.07`. Download the file for your system (or use the file you built yourself). In the file names below, `2026.7.0` is the version of release `v2026.07`; another release has a different version:
 
 | System | File |
 |---|---|
-| Windows (installer) | `Insights.for.GitLab_2026.6.0_x64-setup.exe` |
-| Windows (MSI package) | `Insights.for.GitLab_2026.6.0_x64_en-US.msi` |
-| macOS (Apple silicon, M1 or later; no Intel build) | `Insights.for.GitLab_2026.6.0_aarch64.dmg` |
-| Linux (portable) | `Insights.for.GitLab_2026.6.0_amd64.AppImage` |
-| Linux (Debian and Ubuntu) | `Insights.for.GitLab_2026.6.0_amd64.deb` |
+| Windows (installer) | `Insights.for.GitLab_2026.7.0_x64-setup.exe` |
+| Windows (MSI package) | `Insights.for.GitLab_2026.7.0_x64_en-US.msi` |
+| macOS (Apple silicon, M1 or later; no Intel build) | `Insights.for.GitLab_2026.7.0_aarch64.dmg` |
+| Linux (portable) | `Insights.for.GitLab_2026.7.0_amd64.AppImage` |
+| Linux (Debian and Ubuntu) | `Insights.for.GitLab_2026.7.0_amd64.deb` |
 
 The release does not set up code signing. Your system may warn you that the
 program is from an unknown publisher. This is expected for now. Only continue
@@ -48,14 +48,14 @@ if the file comes from the repository release or from your own build.
 - **Linux, Debian or Ubuntu:**
 
   ```bash
-  sudo apt install ./Insights.for.GitLab_2026.6.0_amd64.deb
+  sudo apt install ./Insights.for.GitLab_2026.7.0_amd64.deb
   ```
 
 - **Linux, AppImage:**
 
   ```bash
-  chmod +x Insights.for.GitLab_2026.6.0_amd64.AppImage
-  ./Insights.for.GitLab_2026.6.0_amd64.AppImage
+  chmod +x Insights.for.GitLab_2026.7.0_amd64.AppImage
+  ./Insights.for.GitLab_2026.7.0_amd64.AppImage
   ```
 
 Start **Insights for GitLab** from your application menu.

@@ -63,11 +63,11 @@ This is the `Dockerfile`: a multi-stage build on `node:22-alpine`.
 npm ci
 npm run build -w @insights-for-gitlab/vscode      # core, web page, bundle, assets
 npm run package -w @insights-for-gitlab/vscode    # writes apps/vscode/insights-for-gitlab-<version>.vsix
-code --install-extension apps/vscode/insights-for-gitlab-2026.6.0.vsix
+code --install-extension apps/vscode/insights-for-gitlab-2026.7.0.vsix
 ```
 
 The version in the file name comes from `apps/vscode/package.json`. Replace
-`2026.6.0` if it differs.
+`2026.7.0` if it differs.
 
 To test the extension in a real VS Code, run `npm run test:integration -w
 @insights-for-gitlab/vscode`. It downloads VS Code, installs the `.vsix` into a
