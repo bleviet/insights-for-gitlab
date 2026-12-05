@@ -402,13 +402,11 @@ describe("TopBar host integration", () => {
   const baseProps = {
     theme: "dark" as const,
     colorTheme: "bahonavi" as const,
-    valueMode: "count" as const,
     isAdmin: false,
     editMode: false,
     unlockPopoverOpen: false,
     refreshing: false,
     onRefreshData: vi.fn(),
-    onChangeValueMode: vi.fn(),
     onChangeTheme: vi.fn(),
     onChangeColorTheme: vi.fn(),
     onOpenAdmin: vi.fn(),

@@ -37,14 +37,12 @@ describe("TopBar wrapping", () => {
       <TopBar
         theme="dark"
         colorTheme="bahonavi"
-        valueMode="count"
         isAdmin={false}
         editMode={false}
         refreshing={false}
         unlockPopoverOpen={false}
         scopeBar={<div className="scope-probe" />}
         onRefreshData={vi.fn()}
-        onChangeValueMode={vi.fn()}
         onChangeTheme={vi.fn()}
         onChangeColorTheme={vi.fn()}
         onOpenAdmin={vi.fn()}
@@ -60,6 +58,7 @@ describe("TopBar wrapping", () => {
 
     // required = 200 + 500 + 400 = 1100
     expect(bar?.classList.contains("is-wrapped")).toBe(false);
+    expect(bar?.classList.contains("is-measuring")).toBe(false);
 
     barWidth = 1000;
     fire();

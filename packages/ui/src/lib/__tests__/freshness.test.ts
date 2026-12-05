@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatAge, freshnessOf } from "../freshness";
+import { formatAge, formatAgeShort, freshnessOf } from "../freshness";
 import type { SyncStatus } from "../types";
 
 const NOW = Date.parse("2026-03-10T12:00:00Z");
@@ -33,11 +33,21 @@ describe("formatAge", () => {
   });
 });
 
+describe("formatAgeShort", () => {
+  it("drops the word 'ago' and says 'now' below one minute", () => {
+    expect(formatAgeShort(59_999)).toBe("now");
+    expect(formatAgeShort(5 * MIN)).toBe("5m");
+    expect(formatAgeShort(3 * HOUR)).toBe("3h");
+    expect(formatAgeShort(50 * HOUR)).toBe("2d");
+  });
+});
+
 describe("freshnessOf", () => {
   it("reports syncing while the scheduler runs, regardless of data", () => {
     expect(freshnessOf(syncedAgo(HOUR), NOW, true)).toEqual({
       tone: "syncing",
       label: "Syncing…",
+      short: "Syncing…",
     });
     expect(freshnessOf(undefined, NOW, true).tone).toBe("syncing");
   });
@@ -46,10 +56,12 @@ describe("freshnessOf", () => {
     expect(freshnessOf(syncedAgo(14 * MIN + 59_000), NOW, false)).toEqual({
       tone: "fresh",
       label: "Updated 14m ago",
+      short: "14m",
     });
     expect(freshnessOf(syncedAgo(15 * MIN), NOW, false)).toEqual({
       tone: "aging",
       label: "Updated 15m ago",
+      short: "15m",
     });
     expect(freshnessOf(syncedAgo(10_000), NOW, false).label).toBe("Updated just now");
   });
@@ -58,10 +70,12 @@ describe("freshnessOf", () => {
     expect(freshnessOf(syncedAgo(24 * HOUR), NOW, false)).toEqual({
       tone: "aging",
       label: "Updated 1d ago",
+      short: "1d",
     });
     expect(freshnessOf(syncedAgo(24 * HOUR + 1), NOW, false)).toEqual({
       tone: "stale",
       label: "Stale · 1d ago",
+      short: "1d",
     });
     expect(freshnessOf(syncedAgo(50 * HOUR), NOW, false).label).toBe("Stale · 2d ago");
   });
@@ -76,6 +90,7 @@ describe("freshnessOf", () => {
     expect(freshnessOf(sync, NOW, false)).toEqual({
       tone: "error",
       label: "Sync error · 2h ago",
+      short: "Error",
     });
   });
 
@@ -83,10 +98,12 @@ describe("freshnessOf", () => {
     expect(freshnessOf({ status: "ok", last_sync: "2026-03-09 10:00" }, NOW, false)).toEqual({
       tone: "unknown",
       label: "Last sync: 2026-03-09 10:00",
+      short: "Synced",
     });
     expect(freshnessOf({ status: "ok", last_sync: "Never" }, NOW, false)).toEqual({
       tone: "unknown",
       label: "Never synced",
+      short: "Never",
     });
     expect(
       freshnessOf({ status: "ok", last_sync: "Never", last_sync_at: null }, NOW, false).tone,

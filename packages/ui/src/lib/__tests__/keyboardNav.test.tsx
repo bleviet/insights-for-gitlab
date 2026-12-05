@@ -1144,17 +1144,17 @@ describe("cheat sheet and preference", () => {
     expect(cursor()).toBeNull();
   });
 
-  it("has the toggle in the appearance menu too, and a way to open the cheat sheet", async () => {
+  it("has the toggle in the settings menu too, and a way to open the cheat sheet", async () => {
     await renderApp();
-    fireEvent.click(screen.getByRole("button", { name: /^Appearance/ }));
-    const menu = screen.getByRole("dialog", { name: "Appearance and color themes" });
-    const toggle = within(menu).getByRole("checkbox", { name: "Keyboard shortcuts (vim-style)" });
-    expect(toggle).toBeChecked();
+    fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+    const menu = screen.getByRole("menu", { name: "Settings" });
+    const toggle = within(menu).getByRole("menuitemcheckbox", { name: "Keyboard shortcuts (vim-style)" });
+    expect(toggle).toHaveAttribute("aria-checked", "true");
     fireEvent.click(toggle);
     expect(localStorage.getItem("insights_keyboard_shortcuts")).toBe("off");
-    fireEvent.click(within(menu).getByRole("button", { name: "Show shortcuts" }));
+    fireEvent.click(within(menu).getByRole("menuitem", { name: "Keyboard shortcuts" }));
     expect(sheet()).not.toBeNull();
-    expect(screen.queryByRole("dialog", { name: "Appearance and color themes" })).toBeNull();
+    expect(screen.queryByRole("menu", { name: "Settings" })).toBeNull();
   });
 
   it("is quiet while a dialog is open", async () => {

@@ -11,7 +11,7 @@ exactly one rule set. One rule set is the **default rule set**. It has no
 project list and applies to every project that has no rule set of its own. Every
 other rule set lists its projects.
 
-Unlock editing first. Click **Edit** in the top bar. A server and a Remote
+Unlock editing first. Open the settings menu (the gear button in the top bar) and click **Edit rules**. A server and a Remote
 profile ask for the admin password. A Local profile in VS Code or the desktop
 app does not. See the [tutorial](../tutorials/4-make-insights-fit-your-labels.md#2-unlock-editing).
 

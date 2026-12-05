@@ -11,7 +11,7 @@ Remote profile, because it shows the server's rules.
 
 ## Export a rule set
 
-1. Click **Edit** in the top bar to unlock rule editing.
+1. Open the settings menu (the gear button in the top bar) and click **Edit rules** to unlock rule editing.
    - On a server (browser) or a Remote profile, enter the admin password and click
      **Authenticate**.
    - On a Local profile there is no login.

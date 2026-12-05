@@ -12,7 +12,7 @@ Insights has two separate places for colour. Pick the right one.
 
 | What you want to change | Where | Who sees it |
 |---|---|---|
-| Background, text, borders, fonts, the look of the whole page | The palette button in the top bar, window **Appearance** | Only you. It is a personal setting in your browser or in the app. |
+| Background, text, borders, fonts, the look of the whole page | The gear button in the top bar, then **Appearance…** | Only you. It is a personal setting in your browser or in the app. |
 | The colour of data: a type such as `Bug`, a priority such as `P1`, an impact level, a stage kind, a milestone state | The rules, described on this page | Everyone who looks at the same server or profile. |
 
 In plain words: the **Appearance** window changes how Insights looks to you. The
@@ -34,7 +34,7 @@ default rule set**.
 
 ## Unlock editing
 
-Click **Edit** in the top bar. A server and a Remote profile ask for the admin
+Open the settings menu (the gear button in the top bar) and click **Edit rules**. A server and a Remote profile ask for the admin
 password. A Local profile in VS Code or the desktop app does not. See the
 [tutorial](../tutorials/4-make-insights-fit-your-labels.md#2-unlock-editing).
 

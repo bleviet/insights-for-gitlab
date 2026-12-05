@@ -4,6 +4,7 @@ import { buildIssueTypeDonutData, buildPriorityDonutData } from "../lib/analytic
 import { keepSearchFacets } from "../lib/facets";
 import { usePanelNav, type PanelId } from "../lib/usePanelNav";
 import { buildUnscheduledMilestonesData } from "../lib/timeline";
+import { useValueMode } from "../lib/valueMode";
 import type {
   ActiveChartId,
   IssueFacets,
@@ -11,7 +12,6 @@ import type {
   IssueViewMode,
   SectionId,
   ThemeMode,
-  ValueMode,
 } from "../lib/types";
 import type { RulePopoverId } from "./settings/useRuleEditor";
 import { DailyVelocityChart } from "./charts/DailyVelocityChart";
@@ -23,6 +23,7 @@ import {
   UnscheduledMilestonesPanelBody,
   type UnscheduledMode,
 } from "./charts/UnscheduledMilestonesChart";
+import { ValueModeSwitch } from "./charts/ValueModeSwitch";
 import { WorkflowStateRow } from "./charts/WorkflowStateRow";
 
 /** Panels that are not on screen while the charts are hidden. */
@@ -42,7 +43,6 @@ interface OverviewWorkspaceProps {
   palette: Record<string, string>;
   priorityOrder: string[];
   theme: ThemeMode;
-  valueMode: ValueMode;
   onSelectMilestone: (title: string) => void;
   onSetChartFilter: (chartId: ActiveChartId, nextFacets: IssueFacets) => void;
   /** The keyboard shortcuts preference; the panel number badges and keys are off with it. */
@@ -76,7 +76,6 @@ export function OverviewWorkspace({
   palette,
   priorityOrder,
   theme,
-  valueMode,
   onSelectMilestone,
   onSetChartFilter,
   shortcutsEnabled = true,
@@ -120,6 +119,9 @@ export function OverviewWorkspace({
     () => buildUnscheduledMilestonesData(timelineIssues, palette, priorityOrder, theme),
     [timelineIssues, palette, priorityOrder, theme],
   );
+  const [mixValueMode, setMixValueMode] = useValueMode("open_mix");
+  const [workflowValueMode, setWorkflowValueMode] = useValueMode("workflow_state");
+  const [qualityValueMode, setQualityValueMode] = useValueMode("quality_signals");
   const [unscheduledMode, setUnscheduledMode] = useState<UnscheduledMode>("priority");
   const unscheduledPanelRef = useRef<HTMLDivElement | null>(null);
   const [unscheduledPopoverOpen, setUnscheduledPopoverOpen] = useState(false);
@@ -314,7 +316,6 @@ export function OverviewWorkspace({
     <UnscheduledMilestonesPanelBody
       model={unscheduledModel}
       mode={unscheduledMode}
-      valueMode={valueMode}
       palette={palette}
       activeMilestone={activeMilestone}
       onChangeMode={setUnscheduledMode}
@@ -371,13 +372,14 @@ export function OverviewWorkspace({
   const renderChartCards = () => (
     <>
       <div className={panelEditClass("mix")} {...panelProps("mix", "Open mix")}>
-        <div className="insights-panel-head">
+        <div className="insights-panel-head insights-panel-head-controls">
           <span className="insights-panel-title">
             {badge("mix")}
             Open Mix
           </span>
           <div className="insights-panel-head-right">
             {!editMode && <span className="insights-panel-meta">Priority · Type</span>}
+            <ValueModeSwitch chart="Open mix" mode={mixValueMode} onChange={setMixValueMode} />
             {renderEditButton("mix", "Edit priority and issue type rules", mixProblems)}
           </div>
         </div>
@@ -389,7 +391,7 @@ export function OverviewWorkspace({
             emptyMessage="No open issues."
             centerTooltipSubject="open"
             size={donutSize}
-            valueMode={valueMode}
+            valueMode={mixValueMode}
             activeSlice={activeChart === "open_donut" ? (facets.priority ?? null) : null}
             isCenterSelected={
               activeChart === "open_donut" && facets.state === "opened" && !facets.priority
@@ -404,7 +406,7 @@ export function OverviewWorkspace({
             emptyMessage="No open issues."
             centerTooltipSubject="open"
             size={donutSize}
-            valueMode={valueMode}
+            valueMode={mixValueMode}
             activeSlice={activeChart === "type_donut" ? (facets.issue_type ?? null) : null}
             isCenterSelected={
               activeChart === "type_donut" && facets.state === "opened" && !facets.issue_type
@@ -416,13 +418,18 @@ export function OverviewWorkspace({
       </div>
 
       <div className={panelEditClass("stages")} {...panelProps("workflow", "Workflow state")}>
-        <div className="insights-panel-head">
+        <div className="insights-panel-head insights-panel-head-controls">
           <span className="insights-panel-title">
             {badge("workflow")}
             Workflow State
           </span>
           <div className="insights-panel-head-right">
             {!editMode && <span className="insights-panel-meta">Open · Closed</span>}
+            <ValueModeSwitch
+              chart="Workflow state"
+              mode={workflowValueMode}
+              onChange={setWorkflowValueMode}
+            />
             {renderEditButton("stages", "Edit workflow stages", stagesProblems)}
           </div>
         </div>
@@ -432,7 +439,7 @@ export function OverviewWorkspace({
           palette={palette}
           priorityOrder={priorityOrder}
           theme={theme}
-          valueMode={valueMode}
+          valueMode={workflowValueMode}
           activeStage={isStageBarActive ? (facets.stage ?? null) : null}
           activePriority={isStageBarActive ? (facets.priority ?? null) : null}
           isStageChartFilterActive={isStageBarActive}
@@ -491,20 +498,25 @@ export function OverviewWorkspace({
       </div>
 
       <div className={panelEditClass("quality")} {...panelProps("quality", "Issue quality signals")}>
-        <div className="insights-panel-head">
+        <div className="insights-panel-head insights-panel-head-controls">
           <span className="insights-panel-title">
             {badge("quality")}
             Issue Quality Signals
           </span>
           <div className="insights-panel-head-right">
             {!editMode && <span className="insights-panel-meta">Open Hints</span>}
+            <ValueModeSwitch
+              chart="Quality signals"
+              mode={qualityValueMode}
+              onChange={setQualityValueMode}
+            />
             {renderEditButton("quality", "Edit quality check rules", qualityProblems)}
           </div>
         </div>
         <QualitySignalsChart
           issues={issues}
           palette={palette}
-          valueMode={valueMode}
+          valueMode={qualityValueMode}
           activeSignal={activeChart === "quality_signal_chart" ? (facets.signal ?? null) : null}
           onSelectSignal={handleQualitySignal}
         />

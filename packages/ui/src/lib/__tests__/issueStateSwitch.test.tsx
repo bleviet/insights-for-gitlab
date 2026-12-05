@@ -76,7 +76,6 @@ function panel(
       palette={{}}
       priorityOrder={[]}
       theme="dark"
-      valueMode="count"
       onChangeViewMode={vi.fn()}
       onChangeFacets={onChangeFacets}
       onRemoveSidebarFilter={vi.fn()}

@@ -38,7 +38,7 @@ tells you the result, for example `Updated 12 issues in 2 projects`.
 **Desktop.** Right-click the tray icon (or open its menu) and choose
 **Sync Now**.
 
-**Any variant.** Click **Admin** (or **Ops**) in the top bar, authenticate if the
+**Any variant.** Open the settings menu (the gear button in the top bar), click **Admin operations**, authenticate if the
 dashboard asks for the admin password, and click **Run Collector (L1)**. This
 runs a sync. A Local profile needs no password. The result is listed in the
 dialog.

@@ -14,7 +14,7 @@ the first row that matches. If you have not done this before, the
 
 ## Before you start
 
-Unlock editing. Click **Edit** in the top bar.
+Unlock editing. Open the settings menu (the gear button in the top bar) and click **Edit rules**.
 
 - On a server, or on a Remote profile, enter the admin password of the server
   and click **Authenticate**.

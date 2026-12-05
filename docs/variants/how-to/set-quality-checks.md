@@ -10,7 +10,7 @@ An open issue is **stale** when nobody has updated it for more than a number of
 days. The default is 30 days. A **required label** or **required field** is
 something that every open issue of one type must have.
 
-Unlock editing first. Click **Edit** in the top bar. A server and a Remote
+Unlock editing first. Open the settings menu (the gear button in the top bar) and click **Edit rules**. A server and a Remote
 profile ask for the admin password. A Local profile in VS Code or the desktop
 app does not. See the [tutorial](../tutorials/4-make-insights-fit-your-labels.md#2-unlock-editing).
 

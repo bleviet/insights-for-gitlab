@@ -28,13 +28,11 @@ describe("TopBar height", () => {
       <TopBar
         theme="dark"
         colorTheme="bahonavi"
-        valueMode="count"
         isAdmin={false}
         editMode={false}
         refreshing={false}
         unlockPopoverOpen={false}
         onRefreshData={vi.fn()}
-        onChangeValueMode={vi.fn()}
         onChangeTheme={vi.fn()}
         onChangeColorTheme={vi.fn()}
         onOpenAdmin={vi.fn()}

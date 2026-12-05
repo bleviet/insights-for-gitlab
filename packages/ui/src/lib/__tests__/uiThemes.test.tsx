@@ -58,10 +58,10 @@ describe("ThemePicker", () => {
         colorTheme="bahonavi"
         onChangeMode={onChangeMode}
         onChangeColorTheme={onChangeColorTheme}
+        onClose={vi.fn()}
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: /Appearance: Bahonavi Insights Dark/i }));
     expect(screen.getByRole("dialog", { name: /Appearance and color themes/i })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /Light/i }));

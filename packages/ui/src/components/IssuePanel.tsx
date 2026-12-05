@@ -50,7 +50,6 @@ import type {
   LabelStyle,
   MergeRequestItem,
   ThemeMode,
-  ValueMode,
 } from "../lib/types";
 import { ColumnPicker } from "./ColumnPicker";
 import { IssueBoard } from "./IssueBoard";
@@ -72,7 +71,6 @@ interface IssuePanelProps {
   palette: Record<string, string>;
   priorityOrder: string[];
   theme: ThemeMode;
-  valueMode: ValueMode;
   summaryBar?: ReactNode;
   /** Changes when the dashboard data is reloaded; description hits are fetched again. */
   dataVersion?: string;
@@ -143,7 +141,6 @@ export function IssuePanel({
   palette,
   priorityOrder,
   theme,
-  valueMode,
   summaryBar,
   dataVersion,
   onChangeViewMode,
@@ -1199,7 +1196,6 @@ export function IssuePanel({
             palette={palette}
             priorityOrder={priorityOrder}
             theme={theme}
-            valueMode={valueMode}
             pageStart={pageStart}
             pageSize={pageSize}
             coveredIds={coveredSet}

@@ -8,23 +8,27 @@ actions.
 
 ## The pill in the top bar
 
-The pill sits in the top bar of the dashboard in every variant. It shows a
-coloured dot, a label, and a small spinning arrow while it syncs or reloads.
-Its age text is recalculated every 30 seconds. Click it to open the popover.
+The pill sits in the top bar of the dashboard in every variant. To keep the bar
+on one row, it shows a coloured dot and a short text, and a small spinning arrow
+while it syncs or reloads. The full label of the table below is the accessible
+name of the pill (`Data freshness: Updated 3m ago`), its tooltip, and the
+**Status** row of the popover. The age is recalculated every 30 seconds. Click
+the pill to open the popover.
 
 The pill picks the first state that applies, from the top of this table:
 
-| Order | State | Label | When |
-|---|---|---|---|
-| 1 | Syncing | `Syncing…` | A sync is running. |
-| 2 | Error | `Sync error · 4h ago` (or `Sync error` with no time) | At least one project has a stored error from its last sync. |
-| 3 | Unknown | `Never synced` or `Last sync: <text>` | There is no last-sync time. |
-| 4 | Fresh | `Updated 3m ago` | The last sync was less than 15 minutes ago. |
-| 5 | Aging | `Updated 6h ago` | The last sync was 15 minutes to 24 hours ago. |
-| 6 | Stale | `Stale · 2d ago` | The last sync was more than 24 hours ago. |
+| Order | State | Label | Text in the bar | When |
+|---|---|---|---|---|
+| 1 | Syncing | `Syncing…` | `Syncing…` | A sync is running. |
+| 2 | Error | `Sync error · 4h ago` (or `Sync error` with no time) | `Error` | At least one project has a stored error from its last sync. |
+| 3 | Unknown | `Never synced` or `Last sync: <text>` | `Never`, or `?` for a last-sync text | There is no last-sync time. |
+| 4 | Fresh | `Updated 3m ago` | `3m` | The last sync was less than 15 minutes ago. |
+| 5 | Aging | `Updated 6h ago` | `6h` | The last sync was 15 minutes to 24 hours ago. |
+| 6 | Stale | `Stale · 2d ago` | `2d` | The last sync was more than 24 hours ago. |
 
-The time part reads `just now` (under a minute), `<n>m ago`, `<n>h ago` or
-`<n>d ago`. Each unit is rounded down.
+The time part of the label reads `just now` (under a minute), `<n>m ago`,
+`<n>h ago` or `<n>d ago`; in the bar it reads `now`, `<n>m`, `<n>h` or `<n>d`.
+Each unit is rounded down.
 
 The 15-minute and 24-hour limits are fixed. They are not settings.
 
@@ -37,6 +41,7 @@ The popover is titled **Data Freshness**.
 
 | Field | Meaning |
 |---|---|
+| Status | The full label of the pill, for example `Updated 3m ago`. |
 | Last sync | Age and local date and time of the last sync, or `Never`. |
 | Last full check | Age and date of the last full check (Insights compares every issue with GitLab). With several projects, it is the oldest one. `Never` if a project never had one. |
 | Scheduler | `Auto-sync off`, `Auto-sync every 5 min`, or `Auto-sync every 5 min · next in 3m`. `Auto-sync status unavailable` if the status cannot be read. |

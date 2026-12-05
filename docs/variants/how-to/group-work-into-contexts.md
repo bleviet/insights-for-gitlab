@@ -11,7 +11,7 @@ context rule says which issues belong to it, by label or by title. Unlike types,
 priorities and stages, one issue can be in several contexts. So the order of
 context rules does not matter, and there are no arrow buttons.
 
-Unlock editing first. Click **Edit** in the top bar. A server and a Remote
+Unlock editing first. Open the settings menu (the gear button in the top bar) and click **Edit rules**. A server and a Remote
 profile ask for the admin password. A Local profile in VS Code or the desktop
 app does not. See the [tutorial](../tutorials/4-make-insights-fit-your-labels.md#2-unlock-editing).
 

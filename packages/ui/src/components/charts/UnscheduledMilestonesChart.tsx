@@ -5,7 +5,6 @@ import {
   type UnscheduledModel,
   type UnscheduledSegment,
 } from "../../lib/timeline";
-import type { ValueMode } from "../../lib/types";
 import { ChartTooltip, type TooltipState } from "./ChartTooltip";
 
 const MAX_ROWS = 6;
@@ -15,7 +14,6 @@ export type UnscheduledMode = "total" | "priority" | "type";
 interface UnscheduledMilestonesChartProps {
   model: UnscheduledModel;
   mode: UnscheduledMode;
-  valueMode: ValueMode;
   palette: Record<string, string>;
   activeMilestone: string | null;
   maxRows: number;
@@ -25,7 +23,6 @@ interface UnscheduledMilestonesChartProps {
 export function UnscheduledMilestonesChart({
   model,
   mode,
-  valueMode,
   palette,
   activeMilestone,
   maxRows,
@@ -169,9 +166,7 @@ export function UnscheduledMilestonesChart({
                 textAlign: "right",
               }}
             >
-              {valueMode === "percent"
-                ? formatShare(row.openCount, model.openIssueCount)
-                : row.openCount}
+              {row.openCount}
             </span>
           </button>
         );
@@ -201,9 +196,6 @@ export function UnscheduledMilestonesChart({
                 style={{ width: 8, height: 8, borderRadius: 999, background: seg.color }}
               />
               {seg.label}
-              {valueMode === "percent"
-                ? ` ${formatShare(seg.count, model.openIssueCount)}`
-                : ""}
             </span>
           ))}
         </div>
@@ -230,7 +222,6 @@ export function UnscheduledMilestonesChart({
 interface UnscheduledMilestonesPanelBodyProps {
   model: UnscheduledModel;
   mode: UnscheduledMode;
-  valueMode: ValueMode;
   palette: Record<string, string>;
   activeMilestone: string | null;
   onChangeMode: (mode: UnscheduledMode) => void;
@@ -249,7 +240,6 @@ const MODE_LABELS: Array<[UnscheduledMode, string]> = [
 export function UnscheduledMilestonesPanelBody({
   model,
   mode,
-  valueMode,
   palette,
   activeMilestone,
   onChangeMode,
@@ -283,7 +273,6 @@ export function UnscheduledMilestonesPanelBody({
       <UnscheduledMilestonesChart
         model={model}
         mode={mode}
-        valueMode={valueMode}
         palette={palette}
         activeMilestone={activeMilestone}
         maxRows={MAX_ROWS}

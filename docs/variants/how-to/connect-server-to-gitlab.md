@@ -58,12 +58,12 @@ projects.
 5. **Run the first sync.**
    - If you set `SYNC_INTERVAL_MINUTES`, the first sync starts when the server
      starts.
-   - If not, open the dashboard at <http://localhost:8501>, click **Admin** (or
-     **Ops**) in the top bar, enter the admin password, click
+   - If not, open the dashboard at <http://localhost:8501>, open the settings menu
+     (the gear button in the top bar), click **Admin operations**, enter the admin password, click
      **Authenticate**, and then click **Run Collector (L1)**.
 
 6. **Check the result.** Watch the freshness pill in the top bar. It shows
-   `Syncing…` and then `Updated just now`. Click it to see each project with
+   `Syncing…` and then `now`. Click it to see each project with
    its issue count. A failed project shows its error message there. The
    [Freshness indicator](../reference/freshness-indicator.md) page lists the
    states.

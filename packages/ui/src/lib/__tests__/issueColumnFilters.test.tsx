@@ -76,7 +76,6 @@ function renderPanel(viewMode: "table" | "board", initial: IssueFacets = {}) {
         palette={{}}
         priorityOrder={[]}
         theme="dark"
-        valueMode="count"
         onChangeViewMode={vi.fn()}
         onChangeFacets={(next) => {
           handlers.onChangeFacets(next);

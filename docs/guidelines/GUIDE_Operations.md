@@ -34,10 +34,10 @@ The server keeps one SQLite file (`data/insights.db`). A sync writes GitLab chan
 - **Manual Refresh:** Click the ambient refresh button (status dot + arrows icon) in the top-right navigation bar to reload `/api/dashboard` immediately without reloading the browser page.
 
 ### **Q: How do I change the rules without editing a file?**
-**A:** Click **Edit** (`Lock`) in the top-right navigation bar, enter the admin password to unlock direct edit mode, click **Edit** on any rule-backed panel (**Open Mix**, **Workflow State**, **Issue Quality Signals**, **ScopeBar**) or pick a chip in the edit bar (**Impact**, **Contexts**, **Projects**), and click **Save & apply**. Live before/after issue counts appear right on each row before you save. The dashboard validates the rules, writes them to `data/rules/`, and reloads the data. Nothing else needs to be run.
+**A:** Open the settings menu (the gear button in the top-right navigation bar), click **Edit rules**, enter the admin password to unlock direct edit mode, click **Edit** on any rule-backed panel (**Open Mix**, **Workflow State**, **Issue Quality Signals**, **ScopeBar**) or pick a chip in the edit bar (**Impact**, **Contexts**, **Projects**), and click **Save & apply**. Live before/after issue counts appear right on each row before you save. The dashboard validates the rules, writes them to `data/rules/`, and reloads the data. Nothing else needs to be run.
 
 ### **Q: How do I give one team its own rules?**
-**A:** Unlock editing via **Edit** in the top bar, open **More -> New team rule set**, enter the team name, and tick the team's projects. The new rule set starts as a copy of the active rule set. Projects that are not ticked in any rule set use the default rule set. A project can belong to only one rule set; move it under **Projects**.
+**A:** Unlock editing via **Edit rules** in the settings menu (the gear button in the top bar), open **More -> New team rule set**, enter the team name, and tick the team's projects. The new rule set starts as a copy of the active rule set. Projects that are not ticked in any rule set use the default rule set. A project can belong to only one rule set; move it under **Projects**.
 
 ### **Q: I saved a mistake. How do I go back?**
 **A:** While unlocked, open **More -> Earlier versions**, pick the version that was in use before the mistake, and click **Load into editor**. Nothing changes yet: the version appears as unsaved changes, row counts show what it would change, and **Save & apply** makes it current. The list also offers the version shipped with Insights for GitLab. Team name and project assignment are not taken from the old version; everything else, including colours, is.
@@ -46,7 +46,7 @@ The server keeps one SQLite file (`data/insights.db`). A sync writes GitLab chan
 **A:** If the rule engine cannot apply a project's rules, it leaves that project out and reports it in `processing_errors`. The dashboard shows a banner below the top bar with the team and the reason, and the freshness popover shows `Not shown: <reason>` on the project row. A common cause is `required_labels` or `required_fields` in a rule set that has no `classification.type`. A rule file that cannot be read, or that has no effect (a project claimed by an earlier file, or a second file for all other projects), is listed in the edit bar with the reason. **Edit YAML** next to an unreadable file opens it for repair.
 
 ### **Q: How do I change the visual theme or rule colours?**
-**A:** For your own visual theme (no admin required), click the **Appearance** palette button in the top bar to switch between **Dark / Light** and personal themes (*Bahonavi Insights*, *Catppuccin*, *Dracula*, *GitHub*, *Nord*, *Tokyo Night*, *Gruvbox*) — saved locally in your browser only. For shared default rule colours (visible under the default *Bahonavi Insights* theme), unlock editing and click the inline colour dot on any Type, Priority, or Impact row, or open **More -> Rule colours**.
+**A:** For your own visual theme (no admin required), open the settings menu (the gear button in the top bar) and click **Appearance…** to switch between **Dark / Light** and personal themes (*Bahonavi Insights*, *Catppuccin*, *Dracula*, *GitHub*, *Nord*, *Tokyo Night*, *Gruvbox*) — saved locally in your browser only. For shared default rule colours (visible under the default *Bahonavi Insights* theme), unlock editing and click the inline colour dot on any Type, Priority, or Impact row, or open **More -> Rule colours**.
 
 ### **Q: We already use labels like `type::bug` and `workflow::review`. Do I have to enter them one by one?**
 **A:** No. In the **Open Mix** (Priority / Types), **Impact**, and **Workflow Stages** popovers, click **Suggest**. It lists scoped labels found on your issues (including both `impact::` and `severity::` for Impact), proposes a row for each, and adds the ones you leave ticked to your unsaved changes.
@@ -60,7 +60,7 @@ The server keeps one SQLite file (`data/insights.db`). A sync writes GitLab chan
 ### **Q: I edited a rule file by hand. How do I see the changes?**
 **A:** The change is picked up on the next dashboard request, because the engine compares the rule file contents with its cached build.
 1. **Edit:** Modify the file in `data/rules/` (or in `packages/core/templates/rules/` if `data/rules/` has no rule files yet).
-2. **View:** Click the top-right refresh button (or open **Ops** -> **Clear Cache & Reload**).
+2. **View:** Click the top-right refresh button (or open the settings menu -> **Admin operations** -> **Clear Cache & Reload**).
 
 ---
 
@@ -69,7 +69,7 @@ The server keeps one SQLite file (`data/insights.db`). A sync writes GitLab chan
 For operators who prefer a graphical interface, the Dashboard includes a password-protected **Admin Operations** modal.
 
 ### **3.1. Accessing the Admin Panel**
-1. Click **Ops** (or **Admin**) in the top-right navigation bar.
+1. Open the settings menu (the gear button in the top-right navigation bar) and click **Admin operations**.
 2. Enter the password (default: `admin`, or set via `ADMIN_PASSWORD` env var).
 
 ### **3.2. Available Actions**

@@ -1,19 +1,18 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { Bell, Lock, LockOpen, Plus, Shield, X } from "lucide-react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { Bell, Plus } from "lucide-react";
 import { IS_DEMO } from "../lib/api";
 import { assetUrl } from "../lib/assetUrl";
 import { shouldWrapTopBar } from "../lib/topBarWrap";
 import { useHeightVar } from "../lib/useHeightVar";
 import type { InsightsHost } from "../lib/host";
 import type { UiThemeId } from "../lib/uiThemes";
-import type { ProcessingError, SyncStatus, ThemeMode, ValueMode } from "../lib/types";
+import type { ProcessingError, SyncStatus, ThemeMode } from "../lib/types";
 import { ProfileSwitcher } from "./ProfileSwitcher";
 import { SyncFreshnessPill } from "./SyncFreshnessPill";
-import { ThemePicker } from "./ThemePicker";
-import { UnlockForm } from "./settings/UnlockForm";
+import { SettingsMenu } from "./SettingsMenu";
 
 /** Viewport width (px) up to which the bar always uses its two-row layout. */
-const NARROW_VIEWPORT_PX = 960;
+const NARROW_VIEWPORT_PX = 640;
 
 const isNarrowViewport = (): boolean =>
   typeof window !== "undefined" && window.innerWidth <= NARROW_VIEWPORT_PX;
@@ -21,7 +20,6 @@ const isNarrowViewport = (): boolean =>
 interface TopBarProps {
   theme: ThemeMode;
   colorTheme: UiThemeId;
-  valueMode: ValueMode;
   isAdmin: boolean;
   editMode: boolean;
   unlockPopoverOpen: boolean;
@@ -34,7 +32,6 @@ interface TopBarProps {
   version?: string;
   refreshing: boolean;
   onRefreshData: () => void;
-  onChangeValueMode: (mode: ValueMode) => void;
   onChangeTheme: (mode: ThemeMode) => void;
   onChangeColorTheme: (themeId: UiThemeId) => void;
   onOpenAdmin: () => void;
@@ -57,7 +54,6 @@ interface TopBarProps {
 export function TopBar({
   theme,
   colorTheme,
-  valueMode,
   isAdmin,
   editMode,
   unlockPopoverOpen,
@@ -69,7 +65,6 @@ export function TopBar({
   version,
   refreshing,
   onRefreshData,
-  onChangeValueMode,
   onChangeTheme,
   onChangeColorTheme,
   onOpenAdmin,
@@ -87,7 +82,6 @@ export function TopBar({
   remindersOnly = false,
   onToggleReminders,
 }: TopBarProps) {
-  const unlockAnchorRef = useRef<HTMLDivElement | null>(null);
   const barRef = useRef<HTMLElement | null>(null);
   const leftRef = useRef<HTMLDivElement | null>(null);
   const centerRef = useRef<HTMLDivElement | null>(null);
@@ -110,9 +104,11 @@ export function TopBar({
         setWrapped(isNarrowViewport());
         return;
       }
-      // Measure the one-row layout; the class is restored before anything is painted.
+      // Measure the one-row layout at the narrowest the scope box gets (it grows into free width
+      // otherwise); the classes are restored before anything is painted.
       const wasWrapped = bar.classList.contains("is-wrapped");
       bar.classList.remove("is-wrapped");
+      bar.classList.add("is-measuring");
       const style = getComputedStyle(bar);
       const gap = parseFloat(style.columnGap) || 0;
       const padding = (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0);
@@ -121,6 +117,7 @@ export function TopBar({
       const required =
         left.offsetWidth + right.offsetWidth + centerWidth + (content ? 2 : 1) * gap + padding;
       const available = bar.clientWidth;
+      bar.classList.remove("is-measuring");
       if (wasWrapped) bar.classList.add("is-wrapped");
       setWrapped(shouldWrapTopBar(required, available, wasWrapped));
     };
@@ -137,24 +134,6 @@ export function TopBar({
       observer.disconnect();
     };
   }, [scopeBar]);
-
-  useEffect(() => {
-    if (!unlockPopoverOpen) return;
-    const onPointerDown = (e: PointerEvent) => {
-      if (unlockAnchorRef.current && !unlockAnchorRef.current.contains(e.target as Node)) {
-        onCloseUnlockPopover();
-      }
-    };
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onCloseUnlockPopover();
-    };
-    document.addEventListener("pointerdown", onPointerDown);
-    document.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.removeEventListener("pointerdown", onPointerDown);
-      document.removeEventListener("keydown", onKeyDown);
-    };
-  }, [unlockPopoverOpen, onCloseUnlockPopover]);
 
   return (
     <header ref={barRef} className={`insights-topbar${wrapped ? " is-wrapped" : ""}`}>
@@ -230,92 +209,32 @@ export function TopBar({
           </button>
         )}
 
-        <div className="insights-segmented" role="group" aria-label="Show numbers as">
-          <button
-            type="button"
-            aria-pressed={valueMode === "count"}
-            title="Show counts"
-            onClick={() => onChangeValueMode("count")}
-          >
-            #
-          </button>
-          <button
-            type="button"
-            aria-pressed={valueMode === "percent"}
-            title="Show percentages"
-            onClick={() => onChangeValueMode("percent")}
-          >
-            %
-          </button>
-        </div>
-
-        <ThemePicker
-          mode={theme}
-          colorTheme={colorTheme}
-          onChangeMode={onChangeTheme}
-          onChangeColorTheme={onChangeColorTheme}
-          shortcutsEnabled={shortcutsEnabled}
-          onChangeShortcuts={onChangeShortcuts}
-          onShowShortcuts={onShowShortcuts}
-        />
-
-        {!IS_DEMO && (
-          <div ref={unlockAnchorRef} className="topbar-unlock-anchor">
-            <button
-              type="button"
-              className={`insights-icon-btn insights-toggle-btn${editMode ? " edit-unlocked" : ""}`}
-              aria-pressed={editMode}
-              aria-expanded={unlockPopoverOpen ? true : undefined}
-              aria-label={editMode ? "Lock rules" : "Unlock rules to edit"}
-              onClick={onToggleEditMode}
-              title={
-                editMode
-                  ? "Rules unlocked — click to lock"
-                  : "Unlock to edit rules directly on the dashboard"
-              }
-            >
-              {editMode ? <LockOpen size={14} /> : <Lock size={14} />}
-              <span>{editMode ? "Unlocked" : "Edit"}</span>
+        {!IS_DEMO && editMode && (
+          <div className="topbar-edit-chip" role="group" aria-label="Editing rules">
+            <span>Editing rules</span>
+            <button type="button" onClick={onToggleEditMode} title="Lock rules">
+              Lock
             </button>
-
-            {unlockPopoverOpen && (
-              <div
-                className="scope-popover topbar-unlock-popover"
-                role="dialog"
-                aria-label="Unlock rule editing"
-              >
-                <div className="scope-popover-head">
-                  <span className="insights-panel-title">Unlock Editing</span>
-                  <button
-                    type="button"
-                    className="insights-icon-btn rule-popover-close"
-                    aria-label="Close"
-                    onClick={onCloseUnlockPopover}
-                  >
-                    <X size={12} />
-                  </button>
-                </div>
-                <p className="settings-hint">
-                  Enter the admin password to edit rules directly on the dashboard.
-                </p>
-                <UnlockForm onLogin={onLogin} onDone={onUnlocked} />
-              </div>
-            )}
           </div>
         )}
 
-        {!IS_DEMO && (
-          <button
-            type="button"
-            className="insights-icon-btn"
-            aria-label="Open admin operations"
-            onClick={onOpenAdmin}
-            title="Admin operations"
-          >
-            <Shield size={15} color={isAdmin ? "var(--accent)" : undefined} />
-            <span>{isAdmin ? "Admin" : "Ops"}</span>
-          </button>
-        )}
+        <SettingsMenu
+          theme={theme}
+          colorTheme={colorTheme}
+          isAdmin={isAdmin}
+          editMode={editMode}
+          unlockPopoverOpen={unlockPopoverOpen}
+          shortcutsEnabled={shortcutsEnabled}
+          onChangeTheme={onChangeTheme}
+          onChangeColorTheme={onChangeColorTheme}
+          onChangeShortcuts={onChangeShortcuts}
+          onShowShortcuts={onShowShortcuts}
+          onOpenAdmin={onOpenAdmin}
+          onToggleEditMode={onToggleEditMode}
+          onCloseUnlockPopover={onCloseUnlockPopover}
+          onLogin={onLogin}
+          onUnlocked={onUnlocked}
+        />
 
         {!IS_DEMO && accountMenu}
       </div>

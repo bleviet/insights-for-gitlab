@@ -3,6 +3,8 @@ import { formatAge } from "../lib/freshness";
 import type { ProcessingError, SyncSchedulerStatus, SyncStatus } from "../lib/types";
 
 interface SyncPopoverProps {
+  /** The full freshness text, which the bar shows in short form. */
+  status: string;
   syncStatus: SyncStatus;
   processingErrors?: ProcessingError[];
   scheduler: SyncSchedulerStatus | null;
@@ -32,6 +34,7 @@ function describeScheduler(scheduler: SyncSchedulerStatus | null, nowMs: number)
 }
 
 export function SyncPopover({
+  status,
   syncStatus,
   processingErrors = [],
   scheduler,
@@ -61,6 +64,8 @@ export function SyncPopover({
       </div>
 
       <dl className="sync-popover-facts">
+        <dt>Status</dt>
+        <dd>{status}</dd>
         <dt>Last sync</dt>
         <dd>
           {syncStatus.last_sync_at

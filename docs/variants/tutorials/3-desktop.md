@@ -87,7 +87,7 @@ not write the token to a file.
 ## 4. Watch the first sync
 
 The first sync starts right after you save. The pill in the top bar changes to
-`Syncing…` and then to `Updated just now`. Click the pill to see the projects
+`Syncing…` and then to `now`. Click the pill to see the projects
 and how many issues each one has.
 
 The first sync downloads every issue of the chosen projects, so it can take a

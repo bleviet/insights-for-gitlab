@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import { Calendar, Filter, Pencil, Search, X } from "lucide-react";
+import { Calendar, ChevronDown, Filter, Pencil, Search, X } from "lucide-react";
 import { resolvePresetDates } from "../lib/facets";
 import { useCommandHandler } from "../lib/vimKeys";
 import {
@@ -31,10 +31,10 @@ type FlatScopeItem =
   | { kind: "issue_search"; id: string; query: string };
 
 const FIXED_PRESETS: Array<[Exclude<TimePreset, "custom">, string]> = [
-  ["30d", "30d"],
-  ["90d", "90d"],
-  ["1y", "1y"],
-  ["all", "All"],
+  ["30d", "Last 30 days"],
+  ["90d", "Last 90 days"],
+  ["1y", "Last year"],
+  ["all", "All time"],
 ];
 
 const DIMENSION_LABELS: Record<ScopeDimension, string> = {
@@ -43,22 +43,35 @@ const DIMENSION_LABELS: Record<ScopeDimension, string> = {
   milestone: "Milestone",
 };
 
-function formatCompactDay(isoDate: string): string {
+function formatDay(isoDate: string, withYear: boolean): string {
   if (!isoDate) return "";
   const parsed = new Date(`${isoDate}T00:00:00Z`);
   if (Number.isNaN(parsed.getTime())) return isoDate;
   return parsed.toLocaleDateString("en-US", {
     month: "short",
     day: "numeric",
+    year: withYear ? "numeric" : undefined,
     timeZone: "UTC",
   });
 }
 
+/** "Mar 1 – Jun 30, 2026"; both years are named when the range spans two. */
 function formatShortRange(start: string, end: string): string {
-  if (start && end) return `${formatCompactDay(start)} - ${formatCompactDay(end)}`;
-  if (start) return `From ${formatCompactDay(start)}`;
-  if (end) return `Until ${formatCompactDay(end)}`;
+  if (start && end) {
+    if (start.slice(0, 4) === end.slice(0, 4)) {
+      return `${formatDay(start, false)} – ${formatDay(end, true)}`;
+    }
+    return `${formatDay(start, true)} – ${formatDay(end, true)}`;
+  }
+  if (start) return `From ${formatDay(start, true)}`;
+  if (end) return `Until ${formatDay(end, true)}`;
   return "Custom";
+}
+
+/** What the date-range button shows: the preset's name, or the custom range. */
+function rangeLabel(filters: GlobalFilters): string {
+  if (filters.preset === "custom") return formatShortRange(filters.startDate, filters.endDate);
+  return FIXED_PRESETS.find(([preset]) => preset === filters.preset)?.[1] ?? "All time";
 }
 
 export function ScopeBar({
@@ -82,6 +95,8 @@ export function ScopeBar({
 
   const containerRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const dateTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const presetListRef = useRef<HTMLDivElement | null>(null);
 
   useCommandHandler((id) => {
     if (id !== "scope.focus" || !inputRef.current) return false;
@@ -99,6 +114,7 @@ export function ScopeBar({
     };
     const onKeyDown = (e: globalThis.KeyboardEvent) => {
       if (e.key === "Escape") {
+        if (dateOpen) dateTriggerRef.current?.focus();
         setMenuOpen(false);
         setDateOpen(false);
         inputRef.current?.blur();
@@ -111,6 +127,14 @@ export function ScopeBar({
       window.removeEventListener("keydown", onKeyDown);
     };
   }, [menuOpen, dateOpen]);
+
+  // The date popover opens on the preset in force, or the first one while the range is custom.
+  useEffect(() => {
+    if (!dateOpen) return;
+    const radios = presetListRef.current?.querySelectorAll<HTMLElement>('[role="radio"]');
+    const checked = presetListRef.current?.querySelector<HTMLElement>('[aria-checked="true"]');
+    (checked ?? radios?.[0])?.focus();
+  }, [dateOpen]);
 
   const suggestions = useMemo(
     () => buildScopeSuggestions(issues, filters, options, query),
@@ -155,7 +179,21 @@ export function ScopeBar({
     });
     if (preset !== "custom") {
       setDateOpen(false);
+      dateTriggerRef.current?.focus();
     }
+  };
+
+  const onPresetKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    const radios = Array.from(e.currentTarget.querySelectorAll<HTMLElement>('[role="radio"]'));
+    const at = radios.indexOf(document.activeElement as HTMLElement);
+    let next: number | null = null;
+    if (e.key === "ArrowDown" || e.key === "ArrowRight") next = (at + 1) % radios.length;
+    else if (e.key === "ArrowUp" || e.key === "ArrowLeft") next = (at - 1 + radios.length) % radios.length;
+    else if (e.key === "Home") next = 0;
+    else if (e.key === "End") next = radios.length - 1;
+    if (next === null) return;
+    e.preventDefault();
+    radios[next]?.focus();
   };
 
   const handleSelectItem = (item: FlatScopeItem) => {
@@ -451,48 +489,33 @@ export function ScopeBar({
           )}
         </div>
 
-        <div className="insights-segmented" role="group" aria-label="Time range presets">
-          {FIXED_PRESETS.map(([preset, label]) => (
-            <button
-              key={preset}
-              type="button"
-              aria-pressed={filters.preset === preset}
-              onClick={() => applyPreset(preset)}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-
         <div className="scope-popover-anchor">
           <button
+            ref={dateTriggerRef}
             type="button"
-            className="insights-icon-btn insights-toggle-btn"
-            aria-pressed={filters.preset === "custom"}
+            className={`insights-icon-btn insights-toggle-btn scope-date-btn${filters.preset !== "all" ? " is-filtered" : ""}`}
+            aria-haspopup="dialog"
             aria-expanded={dateOpen}
-            aria-label="Custom date range"
-            title="Custom date range"
+            aria-label={`Date range: ${rangeLabel(filters)}`}
+            title="Date range"
             onClick={() => {
               setMenuOpen(false);
               setDateOpen((prev) => !prev);
             }}
           >
-            <Calendar size={14} />
-            {filters.preset === "custom" && (
-              <span style={{ fontSize: "0.75rem", fontFamily: "var(--font-mono)" }}>
-                {formatShortRange(filters.startDate, filters.endDate)}
-              </span>
-            )}
+            <Calendar size={14} aria-hidden="true" />
+            <span className="scope-date-label">{rangeLabel(filters)}</span>
+            <ChevronDown size={12} aria-hidden="true" />
           </button>
 
           {dateOpen && (
             <div
               className="scope-popover scope-popover-date"
               role="dialog"
-              aria-label="Custom date range"
+              aria-label="Date range"
             >
               <div className="scope-popover-head">
-                <span className="insights-panel-title">Custom Date Range</span>
+                <span className="insights-panel-title">Date Range</span>
                 <span className="issue-count-caption">
                   {matchedCount} / {totalCount}
                 </span>
@@ -500,11 +523,42 @@ export function ScopeBar({
                   type="button"
                   className="insights-icon-btn"
                   style={{ width: "26px", height: "26px", padding: 0 }}
-                  aria-label="Close custom date range"
-                  onClick={() => setDateOpen(false)}
+                  aria-label="Close date range"
+                  onClick={() => {
+                    setDateOpen(false);
+                    dateTriggerRef.current?.focus();
+                  }}
                 >
                   <X size={13} />
                 </button>
+              </div>
+
+              <div
+                ref={presetListRef}
+                className="scope-preset-list"
+                role="radiogroup"
+                aria-label="Time range"
+                onKeyDown={onPresetKeyDown}
+              >
+                {FIXED_PRESETS.map(([preset, label], i) => {
+                  const checked = filters.preset === preset;
+                  // One Tab stop: the checked preset, or the first one while a custom range is set.
+                  const tabStop = checked || (filters.preset === "custom" && i === 0);
+                  return (
+                    <button
+                      key={preset}
+                      type="button"
+                      role="radio"
+                      aria-checked={checked}
+                      tabIndex={tabStop ? 0 : -1}
+                      className="scope-preset-option"
+                      onClick={() => applyPreset(preset)}
+                    >
+                      <span className="scope-preset-mark" aria-hidden="true" />
+                      {label}
+                    </button>
+                  );
+                })}
               </div>
 
               <div className="scope-date-grid">
@@ -543,18 +597,6 @@ export function ScopeBar({
                   />
                 </div>
               </div>
-
-              {filters.preset !== "all" && (
-                <div style={{ display: "flex", justifyContent: "flex-end" }}>
-                  <button
-                    type="button"
-                    className="scope-reset-link"
-                    onClick={() => applyPreset("all")}
-                  >
-                    Reset to All Time
-                  </button>
-                </div>
-              )}
             </div>
           )}
         </div>

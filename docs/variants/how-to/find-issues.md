@@ -11,7 +11,10 @@ The static demo has no database, so it does not search descriptions.
 
 The scope bar in the top bar sets the team, context and milestone. Type a few
 letters of each, for example `proj v14`, and pick a suggestion. The date
-presets next to it (30d, 90d, 1y, All) limit the time range.
+range button next to it limits the time range. It reads `All time` until
+you change it. Click it to choose `Last 30 days`, `Last 90 days`, `Last year`
+or `All time`, or to enter a start and an end date; the button then shows the
+range, for example `Mar 1 – Jun 30, 2026`.
 
 ## Search the issue list
 

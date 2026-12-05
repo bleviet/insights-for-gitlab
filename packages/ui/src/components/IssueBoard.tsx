@@ -8,12 +8,11 @@ import {
 } from "../lib/board";
 import { isPlainLeftClick } from "../lib/clicks";
 import { getPriorityColor, hexWithAlpha } from "../lib/colors";
-import { formatShare } from "../lib/analytics";
 import { assigneeName } from "../lib/facets";
 import { matchesQuery, type JumpMarks } from "../lib/jump";
 import { useHeightVar } from "../lib/useHeightVar";
 import type { Reminder } from "../lib/reminders";
-import type { IssueFacets, IssueItem, ThemeMode, ValueMode } from "../lib/types";
+import type { IssueFacets, IssueItem, ThemeMode } from "../lib/types";
 import { JumpBadge, JumpText } from "./JumpMarks";
 import { ReminderChip } from "./ReminderChip";
 
@@ -26,7 +25,6 @@ interface IssueBoardProps {
   palette: Record<string, string>;
   priorityOrder: string[];
   theme: ThemeMode;
-  valueMode: ValueMode;
   pageStart: number;
   pageSize: number;
   coveredIds: ReadonlySet<number>;
@@ -57,7 +55,6 @@ export function IssueBoard({
   palette,
   priorityOrder,
   theme,
-  valueMode,
   pageStart,
   pageSize,
   coveredIds,
@@ -183,7 +180,7 @@ export function IssueBoard({
                           />
                           <span>{entry.priority}</span>
                           <strong style={{ fontFamily: "var(--font-mono)" }}>
-                            {valueMode === "percent" ? formatShare(entry.count, mixTotal) : entry.count}
+                            {entry.count}
                           </strong>
                         </button>
                       );

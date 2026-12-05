@@ -31,7 +31,6 @@ function renderTable(mergeRequests: MergeRequestItem[], onShowIssue = vi.fn()) {
       palette={{}}
       priorityOrder={[]}
       theme="dark"
-      valueMode="count"
       onChangeViewMode={vi.fn()}
       onChangeFacets={vi.fn()}
       onRemoveSidebarFilter={vi.fn()}

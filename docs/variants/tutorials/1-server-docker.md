@@ -63,8 +63,9 @@ data is made up, so nothing here is real.
 
 ## 4. Look around
 
-- **Freshness pill.** In the top bar, find the small pill that says something
-  like `Updated 3m ago`. It tells you how old the data is. Click it. A panel
+- **Freshness pill.** In the top bar, find the small pill with a dot and a short
+  age such as `3m`. It tells you how old the data is (hover it for `Data
+  freshness: Updated 3m ago`). Click it. A panel
   opens with the time of the last sync, a table of projects (101, 102 and 103
   in the demo), and a **Reload data** button. The
   [Freshness indicator](../reference/freshness-indicator.md) page explains
@@ -76,7 +77,7 @@ data is made up, so nothing here is real.
 - **Charts.** Click a slice of a donut chart or a bar in the workflow chart.
   The table filters to match. Click it again to clear the filter.
 - **Charts toggle and themes.** The **Charts** button hides or shows the
-  charts. The palette button changes the colour theme.
+  charts. The gear button opens the settings menu, where **Appearance…** changes the colour theme.
 
 ## 5. Install it as an app (optional)
 

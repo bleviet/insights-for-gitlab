@@ -72,7 +72,6 @@ function renderPanel(facets: IssueFacets, viewMode: "table" | "board" = "table")
       palette={{}}
       priorityOrder={[]}
       theme="dark"
-      valueMode="count"
       onChangeViewMode={vi.fn()}
       onChangeFacets={onChangeFacets}
       onRemoveSidebarFilter={vi.fn()}

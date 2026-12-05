@@ -83,7 +83,6 @@ import type {
   ListId,
   MergeRequestItem,
   ThemeMode,
-  ValueMode,
 } from "./lib/types";
 
 /** How many issues Back can return through. */
@@ -102,16 +101,6 @@ function getInitialTheme(): ThemeMode {
     // ignore storage restriction
   }
   return "dark";
-}
-
-function getInitialValueMode(): ValueMode {
-  try {
-    const saved = localStorage.getItem("insights_value_mode");
-    if (saved === "count" || saved === "percent") return saved;
-  } catch {
-    // ignore storage restriction
-  }
-  return "count";
 }
 
 function getInitialColorTheme(): UiThemeId {
@@ -145,7 +134,6 @@ export function App() {
 
   const [theme, setTheme] = useState<ThemeMode>(getInitialTheme);
   const [colorTheme, setColorTheme] = useState<UiThemeId>(getInitialColorTheme);
-  const [valueMode, setValueMode] = useState<ValueMode>(getInitialValueMode);
   const [chartsVisible, setChartsVisible] = useState(initialUrl.chartsVisible);
   const [viewMode, setViewMode] = useState<IssueViewMode>("table");
   const [summaryId, setSummaryId] = useState<string | null>(initialUrl.summaryId);
@@ -343,14 +331,6 @@ export function App() {
     setToast({ text, tone, action });
     toastTimer.current = window.setTimeout(() => setToast(null), action ? STANDUP_UNDO_MS : TOAST_MS);
   }, []);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem("insights_value_mode", valueMode);
-    } catch {
-      // ignore
-    }
-  }, [valueMode]);
 
   useEffect(() => {
     if (!payload) return;
@@ -826,7 +806,6 @@ export function App() {
       <TopBar
         theme={theme}
         colorTheme={colorTheme}
-        valueMode={valueMode}
         isAdmin={isAdmin}
         editMode={ruleEditor.editMode}
         unlockPopoverOpen={ruleEditor.unlockPopoverOpen}
@@ -835,7 +814,6 @@ export function App() {
         version={payload?.version}
         refreshing={refreshing}
         onRefreshData={() => void loadData(true)}
-        onChangeValueMode={setValueMode}
         onChangeTheme={setTheme}
         onChangeColorTheme={setColorTheme}
         onOpenAdmin={() => setAdminModalOpen(true)}
@@ -1108,7 +1086,6 @@ export function App() {
             palette={activePalette}
             priorityOrder={priorityOrder}
             theme={theme}
-            valueMode={valueMode}
             onSelectMilestone={handleToggleMilestone}
             shortcutsEnabled={shortcutsEnabled}
             onShowCharts={() => setChartsVisible(true)}
@@ -1142,7 +1119,6 @@ export function App() {
                 palette={activePalette}
                 priorityOrder={priorityOrder}
                 theme={theme}
-                valueMode={valueMode}
                 summaryBar={
                   <SummaryBar
                     groups={summaryGroups}

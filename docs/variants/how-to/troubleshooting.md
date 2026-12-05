@@ -196,7 +196,7 @@ type, no priority and no stage. Check these:
 It **does not show** when editing is unlocked, when every label is used, when no
 unused label can be suggested and most open issues already have a value, when
 you dismissed it, or in the demo build of Insights. You can still change rules:
-click **Edit** in the top bar.
+open the settings menu (the gear button in the top bar) and click **Edit rules**.
 
 ## A label is not matched
 
@@ -331,7 +331,7 @@ the rules folder to go back to the template.
 while it saves. **Import YAML** and **New team rule set** are grey while you
 have unsaved changes. Save or discard first.
 
-If the **Edit** button asks for a password and you do not know it: on a server
+If **Edit rules** in the settings menu (the gear) asks for a password and you do not know it: on a server
 and on a Remote profile, the password is the one the server admin set with
 `ADMIN_PASSWORD`. A Local profile asks for no password. See
 [Configuration](../reference/configuration.md).

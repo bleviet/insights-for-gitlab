@@ -11,7 +11,7 @@ matcher** says which labels put an issue in the stage. **First match wins**
 means Insights checks the stages from top to bottom, and an issue lands in the
 first stage that matches it.
 
-Unlock editing first. Click **Edit** in the top bar. A server and a Remote
+Unlock editing first. Open the settings menu (the gear button in the top bar) and click **Edit rules**. A server and a Remote
 profile ask for the admin password. A Local profile in VS Code or the desktop
 app does not. See the [tutorial](../tutorials/4-make-insights-fit-your-labels.md#2-unlock-editing)
 for the steps.

@@ -26,7 +26,7 @@ in a rule file, change it in the YAML editor and not in the forms.
 
 ## Edit in the app
 
-1. Click **Edit** in the top bar.
+1. Open the settings menu (the gear button in the top bar) and click **Edit rules**.
    - On a server, or on a Remote profile, enter the admin password and click
      **Authenticate**.
    - On a Local profile in VS Code or the desktop app there is no login.

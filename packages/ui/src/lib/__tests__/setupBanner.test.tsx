@@ -166,7 +166,7 @@ describe("setup banner in the app", () => {
     });
     render(<App />);
     await waitFor(() => expect(fetchRules).toHaveBeenCalled());
-    await screen.findByRole("button", { name: "Unlock rules to edit" });
+    await screen.findByRole("button", { name: "Settings" });
     expect(screen.queryByText(BANNER)).toBeNull();
   });
 
@@ -180,7 +180,7 @@ describe("setup banner in the app", () => {
 
     render(<App />);
     await waitFor(() => expect(fetchRules).toHaveBeenCalledTimes(2));
-    await screen.findByRole("button", { name: "Unlock rules to edit" });
+    await screen.findByRole("button", { name: "Settings" });
     expect(screen.queryByText(BANNER)).toBeNull();
     unmount();
 
@@ -192,7 +192,9 @@ describe("setup banner in the app", () => {
   it("unlocks edit mode and opens the suggestions of the most relevant section", async () => {
     fetchDashboard.mockResolvedValue(scoped);
     render(<App />);
-    await waitFor(() => expect(screen.getByText("Admin")).toBeInTheDocument());
+    fireEvent.click(await screen.findByRole("button", { name: "Settings" }));
+    await screen.findByText("Signed in");
+    fireEvent.keyDown(screen.getByRole("menu", { name: "Settings" }), { key: "Escape" });
     fireEvent.click(await screen.findByRole("button", { name: "Set up your view" }));
 
     expect(await screen.findByRole("region", { name: "Rule edit mode" })).toBeInTheDocument();

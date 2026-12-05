@@ -12,7 +12,7 @@ the [README](../../../README.md#keyboard-shortcuts).
 ## Turn the keys on or off
 
 The keys are on by default. **Keyboard shortcuts (vim-style)** in the cheat
-sheet (`?`) and in the Appearance picker of the top bar turns them off. Keys
+sheet (`?`) and in the settings menu (the gear button in the top bar) turns them off. Keys
 typed in a text field are never taken. `Ctrl+[` works as `Esc` everywhere, as
 in Vim.
 

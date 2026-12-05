@@ -73,7 +73,7 @@ The banner shows only when at least one label is unused and Insights can either
 suggest a row for one of your labels, or most open issues have no type, no
 priority and no stage. The labels `To Do`, `todo`, `Backlog` and `open` are not
 counted: an issue without a stage is in `Backlog` already. If you do not see it, you can still follow this
-tutorial: in step 2, click **Edit** in the top bar instead of the banner. If
+tutorial: in step 2, open the settings menu (the gear button in the top bar) and click **Edit rules** instead of the banner. If
 you dismissed the banner earlier, see [Troubleshooting](../how-to/troubleshooting.md#the-set-up-your-view-banner-keeps-showing-or-does-not-show).
 
 ## 2. Unlock editing
@@ -87,8 +87,10 @@ type suggestions for you. What you do depends on the variant:
 | A Remote profile (VS Code or desktop app) | The same box opens. Enter the admin password of the server. |
 | A Local profile (VS Code or desktop app) | No box. Editing opens at once, because the profile belongs to you alone. |
 
-Without the banner, click **Edit** in the top bar. You get the same box or the
-same instant unlock. The button then reads **Unlocked**.
+Without the banner, open the settings menu (the gear button in the top bar) and
+click **Edit rules**. You get the same box or the same instant unlock. The top
+bar then shows an **Editing rules** chip with a **Lock** button, and the menu
+item reads **Lock rules**.
 
 When editing is unlocked, a bar appears with the label **Edit mode**. On its
 right you find **Save & apply** and **Lock**. Nothing you change is saved until

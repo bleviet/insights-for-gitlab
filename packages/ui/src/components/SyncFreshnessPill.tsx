@@ -87,7 +87,7 @@ export function SyncFreshnessPill({
     };
   }, [open]);
 
-  const { tone, label } = freshnessOf(syncStatus, nowMs, scheduler?.running ?? false);
+  const { tone, label, short } = freshnessOf(syncStatus, nowMs, scheduler?.running ?? false);
 
   return (
     <div ref={anchorRef} className="sync-pill-anchor">
@@ -97,11 +97,11 @@ export function SyncFreshnessPill({
         aria-expanded={open}
         aria-haspopup="dialog"
         aria-label={`Data freshness: ${label}`}
-        title="Data freshness and sync details"
+        title={`Data freshness: ${label}. Click for sync details.`}
         onClick={() => setOpen((v) => !v)}
       >
         <span className={`scope-status-dot ${tone}`} aria-hidden="true" />
-        <span>{label}</span>
+        <span>{short}</span>
         {(tone === "syncing" || refreshing) && (
           <RefreshCw size={12} className="insights-spin" aria-hidden="true" />
         )}
@@ -109,6 +109,7 @@ export function SyncFreshnessPill({
 
       {open && (
         <SyncPopover
+          status={label}
           syncStatus={syncStatus}
           processingErrors={processingErrors}
           scheduler={scheduler}

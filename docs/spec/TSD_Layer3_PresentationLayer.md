@@ -88,8 +88,8 @@ Pipeline runs triggered through the admin endpoints and through a rule save are 
 |---|---|
 | `styles/` | Self-hosted fonts (`fonts.css`), dark/light CSS variables and per-user `[data-color-theme]` palettes (`tokens.css`), layout and component styles (`global.css`) |
 | `lib/` | Pure TypeScript domain logic (`types.ts`, `colors.ts`, `uiThemes.ts`, `search.ts`, `snippet.ts`, `useIssueTextHits.ts`, `useIssueTextSnippets.ts`, `scopeSearch.ts`, `facets.ts`, `mergeRequests.ts`, `todos.ts`, `listTable.ts`, `summary.ts`, `timeline.ts`, `board.ts`, `analytics.ts`, `api.ts`), plus the rule editor helpers (`rulePatterns.ts`, `labelInventory.ts`, `projectInventory.ts`, `ruleDraft.ts`, `ruleImpact.ts`, `ruleColors.ts`, `ruleSuggestions.ts`, `ruleLoadErrors.ts`, `setupNudge.ts`) |
-| `components/charts/` | Responsive SVG charts (`ReleaseTimeline`, `PriorityDonut`, `QualitySignalsChart`, `UnscheduledMilestonesChart`, `DailyVelocityChart`, `WorkflowStateRow`) |
-| `components/` | `TopBar`, `ThemePicker`, `ScopeBar`, `OverviewWorkspace`, `SummaryBar`, `IssueSearchInput`, `IssuePanel`, `IssueTable`, `IssueBoard`, `ListControls`, `AccountMenu`, `ListPanelFrame`, `MergeRequestPanel`, `TodoPanel`, `IssueDrawer`, `AdminModal`, `ProcessingErrorBanner` (lists the projects in `processing_errors` below the top bar) |
+| `components/charts/` | Responsive SVG charts (`ReleaseTimeline`, `PriorityDonut`, `QualitySignalsChart`, `UnscheduledMilestonesChart`, `DailyVelocityChart`, `WorkflowStateRow`) and `ValueModeSwitch`, the `#` / `%` switch in a chart panel header (state and storage in `lib/valueMode.ts`) |
+| `components/` | `TopBar`, `SettingsMenu` (the gear menu), `ThemePicker` (its appearance panel), `ScopeBar` (scope box and date-range button), `OverviewWorkspace`, `SummaryBar`, `IssueSearchInput`, `IssuePanel`, `IssueTable`, `IssueBoard`, `ListControls`, `AccountMenu`, `ListPanelFrame`, `MergeRequestPanel`, `TodoPanel`, `IssueDrawer`, `AdminModal`, `ProcessingErrorBanner` (lists the projects in `processing_errors` below the top bar) |
 | `components/settings/` | `useRuleEditor` (Lock/Unlock edit mode state), `EditModeBar` (slim edit bar; lists every entry of `load_errors`, with an **Edit YAML** button for files that cannot be read), `BrokenFileEditor` (the YAML editor for such a file, saved against the revision from `GET /api/rules/{name}/text`), `RulePopover` & `RuleEditorPopover` (anchored panel popovers), `MatcherInput` (label picker + inline `/regex/`), `InlineColorDot`, `ClassificationEditor`, `StagesEditor`, `ContextsEditor`, `QualityEditor`, `ProjectsEditor`, `ColorsEditor`, `HistoryPanel`, `TextView` (direct YAML editor), `NewRuleSetDialog` |
 
 ### 3.1 Rationale for Client-Side Filtering & SVG Charts
@@ -136,7 +136,7 @@ Identity: `App` reads `fetchMe` on load and whenever the profile (`profileKey`, 
 
 - `fetchDashboard()` reads `${import.meta.env.BASE_URL}demo-data/dashboard.json` instead of `/api/dashboard`.
 - `App` does not call `fetchAdminStatus` and does not render `AdminModal`, `EditModeBar`, or `RuleEditorPopover`.
-- `TopBar` hides the refresh/sync button, the Edit lock button, and the Ops/admin button, keeps `ThemePicker` available for every demo visitor, and shows a "Demo · synthetic data" chip linking to the README quick start.
+- `TopBar` hides the sync pill and the Editing rules chip, and `SettingsMenu` hides **Edit rules** and **Admin operations**; the gear keeps **Appearance…** and the shortcut items available for every demo visitor, and `TopBar` shows a "Demo · synthetic data" chip linking to the README quick start.
 - Public assets use the Vite base: the logo path uses `BASE_URL`, and Vite rewrites the favicon links in `index.html` and the font URLs in `fonts.css`.
 
 The normal build (base `/`) is unaffected. The snapshot is produced by `npm run export-demo` (`apps/server/src/tools/exportDemo.ts`).

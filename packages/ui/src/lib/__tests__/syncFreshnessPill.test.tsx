@@ -95,11 +95,43 @@ describe("SyncFreshnessPill", () => {
     expect(pill).toBeInTheDocument();
   });
 
+  it("shows a compact age in the bar and keeps the full text as name, tooltip and popover status", async () => {
+    renderPill();
+    await flush();
+    const pill = screen.getByRole("button", { name: "Data freshness: Updated 5m ago" });
+    expect(pill).toHaveTextContent(/^5m$/);
+    expect(pill).toHaveAttribute("title", expect.stringContaining("Data freshness: Updated 5m ago"));
+    fireEvent.click(pill);
+    expect(screen.getByRole("dialog", { name: "Data freshness" })).toHaveTextContent("StatusUpdated 5m ago");
+  });
+
+  it.each([
+    [10_000, "now"],
+    [3 * 3_600_000, "3h"],
+    [2 * 86_400_000 + 1, "2d"],
+  ])("shortens an age of %i ms to '%s'", async (ageMs, short) => {
+    renderPill({ syncStatus: { ...syncStatus, last_sync_at: new Date(NOW - ageMs).toISOString() } });
+    await flush();
+    expect(screen.getByRole("button", { name: /Data freshness/ })).toHaveTextContent(new RegExp(`^${short}$`));
+  });
+
+  it("marks a sync error with a short word, the full text staying in the name", async () => {
+    renderPill({
+      syncStatus: {
+        ...syncStatus,
+        projects: [{ ...syncStatus.projects![0]!, last_error: "403" }],
+      },
+    });
+    await flush();
+    const pill = screen.getByRole("button", { name: "Data freshness: Sync error · 5m ago" });
+    expect(pill).toHaveTextContent(/^Error$/);
+  });
+
   it("shows syncing while the scheduler runs", async () => {
     fetchSyncSchedulerStatus.mockResolvedValue(scheduler({ running: true }));
     renderPill();
     await flush();
-    expect(screen.getByRole("button", { name: "Data freshness: Syncing…" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Data freshness: Syncing…" })).toHaveTextContent("Syncing…");
   });
 
   it("opens the popover with project rows and scheduler info", async () => {

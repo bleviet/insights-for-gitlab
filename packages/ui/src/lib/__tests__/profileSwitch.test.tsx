@@ -120,10 +120,11 @@ describe("switching profile resets instance state", () => {
 
     expect(await screen.findByTestId("issue-drawer")).toBeInTheDocument();
     await screen.findByRole("button", { name: "Instance: Local · Work" });
-    await waitFor(() => expect(screen.getByText("Admin")).toBeInTheDocument());
+    fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+    await screen.findByText("Signed in");
 
     await waitFor(() => expect(fetchRules).toHaveBeenCalledTimes(1));
-    fireEvent.click(screen.getByRole("button", { name: "Unlock rules to edit" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Edit rules" }));
     expect(await screen.findByRole("region", { name: "Rule edit mode" })).toBeInTheDocument();
     expect(fetchRules).toHaveBeenCalledTimes(2);
 
@@ -139,8 +140,11 @@ describe("switching profile resets instance state", () => {
     await waitFor(() => expect(screen.queryByRole("region", { name: "Rule edit mode" })).toBeNull());
     expect(screen.queryByTestId("issue-drawer")).toBeNull();
     expect(window.location.search).not.toContain("issue=");
-    expect(await screen.findByText("Ops")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Unlock rules to edit" })).toBeInTheDocument();
+    expect(screen.queryByText("Editing rules")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+    expect(screen.getByRole("menuitem", { name: "Admin operations" })).toBeInTheDocument();
+    expect(screen.queryByText("Signed in")).toBeNull();
+    expect(screen.getByRole("menuitem", { name: "Edit rules" })).toBeInTheDocument();
   });
 
   it("forgets cached GitLab lists, so the pickers ask the new instance", async () => {

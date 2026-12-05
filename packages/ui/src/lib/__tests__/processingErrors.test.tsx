@@ -39,6 +39,7 @@ describe("processing errors", () => {
     };
     render(
       <SyncPopover
+        status="Never synced"
         syncStatus={syncStatus}
         processingErrors={[{ project_id: 404, message: MESSAGE }]}
         scheduler={null}
