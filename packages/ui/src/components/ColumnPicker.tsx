@@ -1,4 +1,12 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type MouseEvent as ReactMouseEvent,
+} from "react";
 import { ChevronDown, ChevronUp, Columns3, GripVertical, X } from "lucide-react";
 import { downloadTextFile } from "../lib/ruleFile";
 import {
@@ -16,6 +24,8 @@ interface ColumnPickerProps {
   layout: TableLayout;
   onChange: (layout: TableLayout) => void;
   onReset: () => void;
+  /** Opens the picker, with the focus on its first column, each time the number goes up (the `C` key). */
+  openRequest?: number;
 }
 
 const POPOVER_WIDTH = 380;
@@ -53,7 +63,7 @@ export function placePopover(trigger: HTMLElement, popoverWidth = POPOVER_WIDTH)
   return { top: "auto", bottom, left, width, maxHeight: Math.min(above, room) };
 }
 
-export function ColumnPicker({ layout, onChange, onReset }: ColumnPickerProps) {
+export function ColumnPicker({ layout, onChange, onReset, openRequest = 0 }: ColumnPickerProps) {
   const [open, setOpen] = useState(false);
   const [placement, setPlacement] = useState<CSSProperties>({});
   const [dragId, setDragId] = useState<ColumnId | null>(null);
@@ -65,10 +75,27 @@ export function ColumnPicker({ layout, onChange, onReset }: ColumnPickerProps) {
   const listRef = useRef<HTMLUListElement | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
   const focusAfterMove = useRef<{ id: ColumnId; direction: -1 | 1 } | null>(null);
+  const focusOnOpen = useRef(false);
+  const handledRequest = useRef(openRequest);
   const latest = useRef({ layout, onChange });
   latest.current = { layout, onChange };
 
   const specOf = new Map(COLUMN_CATALOG.map((column) => [column.id, column]));
+
+  useEffect(() => {
+    if (openRequest === handledRequest.current) return;
+    handledRequest.current = openRequest;
+    setError(null);
+    setRepeat(null);
+    focusOnOpen.current = true;
+    setOpen(true);
+  }, [openRequest]);
+
+  useEffect(() => {
+    if (!open || !focusOnOpen.current) return;
+    focusOnOpen.current = false;
+    listRef.current?.querySelector<HTMLInputElement>('input[type="checkbox"]:not(:disabled)')?.focus({ preventScroll: true });
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -185,6 +212,18 @@ export function ColumnPicker({ layout, onChange, onReset }: ColumnPickerProps) {
     if (!byKeyboard && !byTouch) setRepeat({ id, direction, x: e.clientX, y: e.clientY });
   };
 
+  // Inside the list, the arrow keys and j/k move between the column checkboxes (Space toggles, natively).
+  const moveFocus = (e: ReactKeyboardEvent<HTMLUListElement>) => {
+    if (!(e.target instanceof HTMLInputElement) || e.target.type !== "checkbox") return;
+    const step = e.key === "ArrowDown" || e.key === "j" ? 1 : e.key === "ArrowUp" || e.key === "k" ? -1 : 0;
+    if (step === 0 || e.ctrlKey || e.altKey || e.metaKey) return;
+    e.preventDefault();
+    const boxes = Array.from(e.currentTarget.querySelectorAll<HTMLInputElement>('input[type="checkbox"]:not(:disabled)'));
+    const next = boxes[boxes.indexOf(e.target) + step];
+    next?.focus();
+    next?.scrollIntoView?.({ block: "nearest" });
+  };
+
   const save = () => {
     setError(null);
     downloadTextFile(LAYOUT_FILE, serializeLayout(layout), "application/json").catch(() =>
@@ -251,7 +290,11 @@ export function ColumnPicker({ layout, onChange, onReset }: ColumnPickerProps) {
             </button>
           </div>
 
-          <ul ref={listRef} className={`column-picker-list${dragId ? " dragging" : ""}`}>
+          <ul
+            ref={listRef}
+            className={`column-picker-list${dragId ? " dragging" : ""}`}
+            onKeyDown={moveFocus}
+          >
             <li className="column-picker-row">
               <span className="column-picker-grip placeholder" aria-hidden="true" />
               <div className="column-picker-text">

@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { IssuePanel } from "../../components/IssuePanel";
 import {
@@ -9,6 +9,7 @@ import {
   type TableLayout,
 } from "../tableColumns";
 import type { IssueFacets, IssueItem } from "../types";
+import { dispatchCommand } from "../vimKeys";
 import { setTableRows } from "./pageRows";
 
 const downloadTextFile = vi.hoisted(() => vi.fn());
@@ -87,7 +88,9 @@ const issues = [
   makeIssue(4, "Gamma", { state: "closed", closed_at: "2026-11-05T10:00:00+00:00", priority_rank: 2 }),
 ];
 
-function renderPanel(options: { viewMode?: "table" | "board"; facets?: IssueFacets; data?: IssueItem[] } = {}) {
+function renderPanel(
+  options: { viewMode?: "table" | "board"; facets?: IssueFacets; data?: IssueItem[]; onNotify?: (message: string) => void } = {},
+) {
   const onChangeFacets = vi.fn();
   render(
     <IssuePanel
@@ -109,6 +112,7 @@ function renderPanel(options: { viewMode?: "table" | "board"; facets?: IssueFace
       onSetMilestone={vi.fn()}
       onClearAll={vi.fn()}
       onShowIssue={vi.fn()}
+      onNotify={options.onNotify}
     />,
   );
   return onChangeFacets;
@@ -614,5 +618,56 @@ describe("table columns", () => {
   it("has no Columns button in the board", () => {
     renderPanel({ viewMode: "board" });
     expect(screen.queryByRole("button", { name: "Columns" })).toBeNull();
+  });
+
+  it("opens with the columns.open command (C), focuses the first column and returns the focus on Escape", () => {
+    renderPanel();
+    expect(screen.queryByRole("dialog", { name: "Table columns" })).toBeNull();
+    act(() => void dispatchCommand("columns.open", "C"));
+    expect(dialog()).toBeInTheDocument();
+    expect(box("Context")).toHaveFocus();
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
+    expect(screen.queryByRole("dialog", { name: "Table columns" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Columns" })).toHaveFocus();
+    // Another request opens it again.
+    act(() => void dispatchCommand("columns.open", "C"));
+    expect(dialog()).toBeInTheDocument();
+  });
+
+  it("moves between the column checkboxes with j, k and the arrows, and Space toggles", () => {
+    renderPanel();
+    act(() => void dispatchCommand("columns.open", "C"));
+    const boxes = within(dialog())
+      .getAllByRole("checkbox")
+      .filter((checkbox) => !(checkbox as HTMLInputElement).disabled && checkbox.getAttribute("type") === "checkbox");
+    const [first, second, third] = boxes;
+    expect(first).toHaveFocus();
+    fireEvent.keyDown(first as HTMLElement, { key: "j" });
+    expect(second).toHaveFocus();
+    fireEvent.keyDown(second as HTMLElement, { key: "ArrowDown" });
+    expect(third).toHaveFocus();
+    fireEvent.keyDown(third as HTMLElement, { key: "k" });
+    expect(second).toHaveFocus();
+    fireEvent.keyDown(second as HTMLElement, { key: "ArrowUp" });
+    expect(first).toHaveFocus();
+    // The ends hold.
+    fireEvent.keyDown(first as HTMLElement, { key: "k" });
+    expect(first).toHaveFocus();
+    const last = boxes[boxes.length - 1] as HTMLElement;
+    last.focus();
+    fireEvent.keyDown(last, { key: "j" });
+    expect(last).toHaveFocus();
+    // Space is the native toggle of the checkbox: a click on the focused one.
+    const before = (first as HTMLInputElement).checked;
+    fireEvent.click(first as HTMLElement);
+    expect((first as HTMLInputElement).checked).toBe(!before);
+  });
+
+  it("tells that the columns are in the table view when C is pressed in the board", () => {
+    const onNotify = vi.fn();
+    renderPanel({ viewMode: "board", onNotify });
+    act(() => void dispatchCommand("columns.open", "C"));
+    expect(onNotify).toHaveBeenCalledWith("Columns are in the table view");
+    expect(screen.queryByRole("dialog", { name: "Table columns" })).toBeNull();
   });
 });

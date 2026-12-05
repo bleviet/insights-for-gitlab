@@ -129,19 +129,22 @@ describe("issue state switch", () => {
     expect(onChangeFromClosed).toHaveBeenLastCalledWith({ priority: "P1" });
   });
 
-  it("cycles Open, Closed and All with the state.cycle command (S) and keeps the other facets", () => {
-    const fromOpen = renderPanel({ priority: "P1" });
-    act(() => void dispatchCommand("state.cycle", "S"));
-    expect(fromOpen).toHaveBeenLastCalledWith({ priority: "P1", state: "closed" });
-    cleanup();
-    const fromClosed = renderPanel({ priority: "P1", state: "closed" });
-    act(() => void dispatchCommand("state.cycle", "S"));
-    expect(fromClosed).toHaveBeenLastCalledWith({ priority: "P1", state: "all" });
-    cleanup();
-    const fromAll = renderPanel({ priority: "P1", state: "all" });
-    act(() => void dispatchCommand("state.cycle", "S"));
-    expect(fromAll).toHaveBeenLastCalledWith({ priority: "P1" });
-  });
+  it.each(["f", "S"])(
+    "cycles Open, Closed and All with the state.cycle command (%s) and keeps the other facets",
+    (key) => {
+      const fromOpen = renderPanel({ priority: "P1" });
+      act(() => void dispatchCommand("state.cycle", key));
+      expect(fromOpen).toHaveBeenLastCalledWith({ priority: "P1", state: "closed" });
+      cleanup();
+      const fromClosed = renderPanel({ priority: "P1", state: "closed" });
+      act(() => void dispatchCommand("state.cycle", key));
+      expect(fromClosed).toHaveBeenLastCalledWith({ priority: "P1", state: "all" });
+      cleanup();
+      const fromAll = renderPanel({ priority: "P1", state: "all" });
+      act(() => void dispatchCommand("state.cycle", key));
+      expect(fromAll).toHaveBeenLastCalledWith({ priority: "P1" });
+    },
+  );
 
   it("keeps the open search semantics: an exact closed match does not hide a fuzzy open match", () => {
     const items = [

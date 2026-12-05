@@ -6,7 +6,9 @@ This solves: going through issues, charts and the issue drawer without the
 mouse.
 
 It works the same in the browser, the VS Code extension and the desktop app.
-Press `?` at any time for the full list of keys. The complete reference is in
+Press `?` at any time for the cheat sheet. It has a tab for the list, the
+drawer, the charts and the keys that work everywhere (global), opens on the one
+you are in, and the arrow keys switch tabs. The complete reference is in
 the [README](../../../README.md#keyboard-shortcuts).
 
 ## Turn the keys on or off
@@ -132,7 +134,8 @@ Press `Ctrl+l` to move the keys into the drawer. There:
 |---|---|
 | `/`, `@`, `~`, `%` | Focus the search box of the list (`/` in every list), or start the issue search with an assignee, label or milestone |
 | `x` `X` | Remove the last filter chip; remove all filter chips. In My merge requests and My to-dos both clear the search |
-| `S` | Show open, closed or all issues (cycles) |
+| `f` | Show open, closed or all issues (cycles). `S` still works |
+| `C` | Open the **Columns** picker of the table (in the board a message says the columns are in the table view). In the picker `j` `k` or the arrow keys move between the columns, `Space` shows or hides one, `Esc` closes it |
 | `c` | New issue |
 | `b` | Remind me about the issue: opens the reminder dialog for the cursor issue (the issue the drawer shows, with the keys in the drawer pane) |
 | `gt` `gb` `gc` | Table view, board view, charts on or off |

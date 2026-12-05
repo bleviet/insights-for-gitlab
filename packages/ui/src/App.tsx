@@ -57,7 +57,13 @@ import {
   type MergeRequestSort,
 } from "./lib/mergeRequests";
 import { useGitLabTokenKey } from "./lib/useGitLabTokenKey";
-import { parseShortcutsPreference, SHORTCUTS_STORAGE_KEY, type KeyContext, type KeyPane } from "./lib/keymap";
+import {
+  parseShortcutsPreference,
+  SHORTCUTS_STORAGE_KEY,
+  tabForContext,
+  type KeyContext,
+  type KeyPane,
+} from "./lib/keymap";
 import { dispatchCommand, useCommandHandler, useVimKeys } from "./lib/vimKeys";
 import { buildSummaryGroups, type SummaryItem } from "./lib/summary";
 import { issueReference } from "./lib/projectInventory";
@@ -1189,6 +1195,7 @@ export function App() {
 
       {shortcutsOpen && (
         <ShortcutsDialog
+          initialTab={tabForContext(keyContext)}
           enabled={shortcutsEnabled}
           onChangeEnabled={setShortcutsEnabled}
           onClose={() => setShortcutsOpen(false)}

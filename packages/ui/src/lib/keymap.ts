@@ -70,6 +70,7 @@ export type CommandId =
   | "standup.toggle"
   | "standup.filter"
   | "state.cycle"
+  | "columns.open"
   | "standup.reset"
   | "standup.undo"
   | "issue.openGitlab"
@@ -119,6 +120,8 @@ export interface Binding {
   group: BindingGroup;
   /** Shown in the cheat sheet and the which-key hint; bindings with the same id and label share a row. */
   label: string;
+  /** Kept for old habits, not listed in the cheat sheet or the which-key hint. */
+  hidden?: true;
 }
 
 export const GROUPS: readonly BindingGroup[] = ["Move", "Panes", "Panels", "Search & filters", "Issue", "Drawer", "Standup", "Views"];
@@ -183,7 +186,8 @@ export const BINDINGS: readonly Binding[] = [
   { id: "filter.removeLast", keys: [["x"]], group: "Search & filters", label: "Remove the last filter (not the scope)" },
   { id: "filter.clearAll", keys: [["X"]], group: "Search & filters", label: "Clear all filters (keeps the scope)" },
   { id: "list.mine", keys: [["M"]], when: "list", group: "Search & filters", label: "Mine: only your issues" },
-  { id: "state.cycle", keys: [["S"]], when: "list", group: "Search & filters", label: "Cycle Open, Closed and All issues" },
+  { id: "state.cycle", keys: [["f"]], when: "list", group: "Search & filters", label: "Cycle Open, Closed and All issues" },
+  { id: "state.cycle", keys: [["S"]], when: "list", group: "Search & filters", label: "Cycle Open, Closed and All issues", hidden: true },
 
   { id: "edit.assignees", keys: [["a"]], when: ["drawer", "zone"], group: "Issue", label: "Edit assignees" },
   { id: "edit.labels", keys: [["l"]], when: ["drawer", "zone"], group: "Issue", label: "Edit labels" },
@@ -237,6 +241,7 @@ export const BINDINGS: readonly Binding[] = [
 
   { id: "view.table", keys: [["g", "t"]], group: "Views", label: "Table view" },
   { id: "view.board", keys: [["g", "b"]], group: "Views", label: "Board view" },
+  { id: "columns.open", keys: [["C"]], when: "list", group: "Views", label: "Choose the table columns" },
   { id: "view.issues", keys: [["g", "i"]], group: "Views", label: "Issues" },
   { id: "view.mergeRequests", keys: [["g", "m"]], group: "Views", label: "My merge requests" },
   { id: "view.todos", keys: [["g", "d"]], group: "Views", label: "To-dos" },
@@ -365,7 +370,7 @@ export function continuations(
 ): { next: string; binding: Binding }[] {
   const found: { next: string; binding: Binding }[] = [];
   for (const binding of bindings) {
-    if (!activeIn(binding, context)) continue;
+    if (binding.hidden || !activeIn(binding, context)) continue;
     for (const sequence of binding.keys) {
       if (sequence.length <= keys.length || !keys.every((key, i) => sequence[i] === key)) continue;
       found.push({ next: sequence[keys.length] ?? "", binding });
@@ -389,26 +394,137 @@ export function displayKey(token: string): string {
   return KEY_NAMES[token] ?? token.replace(/^Ctrl-/, "Ctrl+");
 }
 
+/** The tabs of the cheat sheet: the keys of each context, and the ones that work everywhere. */
+export type CheatSheetTab = "List" | "Drawer" | "Charts" | "Global";
+
+export const CHEAT_SHEET_TABS: readonly CheatSheetTab[] = ["List", "Drawer", "Charts", "Global"];
+
+/** The tab that opens first: the one of the context the keyboard works in. */
+export function tabForContext(context: KeyContext): CheatSheetTab {
+  if (context === "panel") return "Charts";
+  return context === "list" ? "List" : "Drawer";
+}
+
+/** The context(s) of a tab; `Global` has none: it lists the bindings that are active everywhere. */
+const TAB_CONTEXTS: Record<CheatSheetTab, readonly KeyContext[]> = {
+  List: ["list"],
+  Drawer: ["drawer", "zone"],
+  Charts: ["panel"],
+  Global: [],
+};
+
+function inTab(binding: Binding, tab: CheatSheetTab): boolean {
+  const { when } = binding;
+  if (tab === "Global") return when === undefined;
+  if (when === undefined) return false;
+  const contexts = typeof when === "string" ? [when] : when;
+  return TAB_CONTEXTS[tab].some((context) => contexts.includes(context));
+}
+
+/** Two opposite commands shown as one row, `first keys / second keys`, under a shared label. */
+export const CHEAT_SHEET_PAIRS: readonly { first: CommandId; second: CommandId; label: string }[] = [
+  { first: "move.down", second: "move.up", label: "Next / previous item" },
+  { first: "move.first", second: "move.last", label: "First / last item" },
+  { first: "move.halfDown", second: "move.halfUp", label: "Half a page down / up" },
+  { first: "jump.next", second: "jump.prev", label: "Next / previous match of the last jump" },
+  { first: "page.next", second: "page.prev", label: "Next / previous page" },
+  { first: "column.prev", second: "column.next", label: "Previous / next column (board)" },
+  { first: "pane.left", second: "pane.right", label: "Focus the pane to the left / right" },
+  { first: "panel.next", second: "panel.prev", label: "Next / previous item in the panel" },
+  { first: "drawer.lineDown", second: "drawer.lineUp", label: "Scroll the issue down / up" },
+  { first: "drawer.nextIssue", second: "drawer.prevIssue", label: "Next / previous issue of the list" },
+  { first: "drawer.top", second: "drawer.bottom", label: "Scroll the issue to the top / bottom" },
+  { first: "drawer.halfDown", second: "drawer.halfUp", label: "Scroll the issue half a page down / up" },
+  { first: "drawer.narrower", second: "drawer.wider", label: "Narrower / wider drawer" },
+  { first: "drawer.sectionNext", second: "drawer.sectionPrev", label: "Jump to the next / previous section" },
+  { first: "drawer.back", second: "drawer.forward", label: "Back / forward through the issues you viewed" },
+  { first: "find.next", second: "find.prev", label: "Next / previous search match" },
+  { first: "zone.next", second: "zone.prev", label: "In a section: next / previous item" },
+  { first: "zone.first", second: "zone.last", label: "In a section: first / last item" },
+  { first: "zone.copyRef", second: "zone.copyUrl", label: "Copy the item's reference (branch name, comment link) / link" },
+  { first: "copy.reference", second: "copy.url", label: "Copy the issue reference / link" },
+];
+
+/** Numbered keys shown as one row with the range of the keys, `1–6`. */
+export const CHEAT_SHEET_FOLDS: readonly { id: CommandId; label: string }[] = [
+  {
+    id: "panel.focus",
+    label: "Chart panel: Releases, Open mix, Workflow state, Daily new vs. closed, Quality signals, Unscheduled milestones",
+  },
+  { id: "drawer.section", label: "Enter a section: description, child items, linked items, development, activity" },
+];
+
 export interface CheatSheetRow {
   label: string;
-  /** Each entry is one way to press it, as display strings of its keys. */
+  /**
+   * The keys of the row. Each entry is one command; its sequences are the alternatives for it, as
+   * display strings of their keys. More than one entry means a pair (`separator` "/") or a range
+   * (`separator` "–").
+   */
+  parts: string[][][];
+  separator: "/" | "–";
+}
+
+export interface CheatSheetGroup {
+  group: BindingGroup;
+  rows: CheatSheetRow[];
+}
+
+interface IdRow {
+  id: CommandId;
+  label: string;
   sequences: string[][];
 }
 
-/** The bindings of a group as cheat sheet rows; bindings with the same id and label share one. */
+/**
+ * The cheat sheet rows of a tab by group, listed bindings only. Bindings with the same id and label
+ * share a row, opposite commands (`CHEAT_SHEET_PAIRS`) join in one, numbered keys (`CHEAT_SHEET_FOLDS`)
+ * fold into a range. A binding that is active in several contexts shows in each tab it applies to.
+ */
 export function cheatSheetRows(
-  group: BindingGroup,
+  tab: CheatSheetTab,
   bindings: readonly Binding[] = BINDINGS,
-): CheatSheetRow[] {
-  const rows = new Map<string, CheatSheetRow>();
-  for (const binding of bindings) {
-    if (binding.group !== group) continue;
-    const key = `${binding.id}:${binding.label}`;
-    const row = rows.get(key) ?? { label: binding.label, sequences: [] };
-    for (const sequence of binding.keys) row.sequences.push(sequence.map(displayKey));
-    rows.set(key, row);
+): CheatSheetGroup[] {
+  const result: CheatSheetGroup[] = [];
+  for (const group of GROUPS) {
+    const byKey = new Map<string, IdRow>();
+    for (const binding of bindings) {
+      if (binding.hidden || binding.group !== group || !inTab(binding, tab)) continue;
+      const key = `${binding.id}:${binding.label}`;
+      const row = byKey.get(key) ?? { id: binding.id, label: binding.label, sequences: [] };
+      for (const sequence of binding.keys) row.sequences.push(sequence.map(displayKey));
+      byKey.set(key, row);
+    }
+    const found = [...byKey.values()];
+    const rows: CheatSheetRow[] = [];
+    const used = new Set<IdRow>();
+    for (const row of found) {
+      if (used.has(row)) continue;
+      used.add(row);
+      const fold = CHEAT_SHEET_FOLDS.find((candidate) => candidate.id === row.id);
+      if (fold) {
+        const same = found.filter((other) => other.id === row.id);
+        same.forEach((other) => used.add(other));
+        const first = same[0]?.sequences[0]?.join(" ") ?? "";
+        const last = same[same.length - 1]?.sequences[0]?.join(" ") ?? "";
+        rows.push({ label: fold.label, parts: [[[first]], [[last]]], separator: "–" });
+        continue;
+      }
+      // Either half can come first in BINDINGS; the row always shows the declared first half first.
+      const pair = CHEAT_SHEET_PAIRS.find((candidate) => candidate.first === row.id || candidate.second === row.id);
+      const otherId = pair && (pair.first === row.id ? pair.second : pair.first);
+      const other = otherId && found.find((candidate) => candidate.id === otherId && !used.has(candidate));
+      if (pair && other) {
+        used.add(other);
+        const parts = pair.first === row.id ? [row.sequences, other.sequences] : [other.sequences, row.sequences];
+        rows.push({ label: pair.label, parts, separator: "/" });
+        continue;
+      }
+      rows.push({ label: row.label, parts: [row.sequences], separator: "/" });
+    }
+    if (rows.length > 0) result.push({ group, rows });
   }
-  return [...rows.values()];
+  return result;
 }
 
 export const SHORTCUTS_STORAGE_KEY = "insights_keyboard_shortcuts";

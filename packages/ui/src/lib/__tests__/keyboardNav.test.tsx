@@ -1072,7 +1072,7 @@ describe("copy", () => {
 describe("cheat sheet and preference", () => {
   const sheet = () => screen.queryByRole("dialog", { name: "Keyboard shortcuts" });
 
-  it("opens with ? as a modal dialog listing the bindings by group", async () => {
+  it("opens with ? as a modal dialog listing the bindings of the list by group", async () => {
     await renderApp();
     const opener = document.body;
     press("?", { shiftKey: true }, opener);
@@ -1081,10 +1081,103 @@ describe("cheat sheet and preference", () => {
     for (const group of ["Move", "Search & filters", "Issue", "Views"]) {
       expect(within(dialog).getByRole("heading", { name: group })).toBeInTheDocument();
     }
-    expect(within(dialog).getByText("Next item")).toBeInTheDocument();
-    expect(within(dialog).getByText("Copy the issue link")).toBeInTheDocument();
+    expect(within(within(dialog).getByRole("tabpanel")).getByText("Next / previous item")).toBeInTheDocument();
+    expect(within(within(dialog).getByRole("tabpanel")).getByText("Copy the issue reference / link")).toBeInTheDocument();
+    expect(within(within(dialog).getByRole("tabpanel")).queryByText("Next item")).toBeNull();
     expect(within(dialog).getByRole("checkbox", { name: "Keyboard shortcuts (vim-style)" })).toBeChecked();
     expect(within(dialog).getByRole("button", { name: "Close" })).toHaveFocus();
+  });
+
+  it("lists f for the state cycle and the C key, and leaves the hidden S out", async () => {
+    await renderApp();
+    press("?", { shiftKey: true });
+    const dialog = screen.getByRole("dialog", { name: "Keyboard shortcuts" });
+    const row = within(within(dialog).getByRole("tabpanel")).getByText("Cycle Open, Closed and All issues").closest(".shortcuts-row");
+    expect(row).not.toBeNull();
+    expect([...(row?.querySelectorAll("kbd") ?? [])].map((key) => key.textContent)).toEqual(["f"]);
+    const columns = within(within(dialog).getByRole("tabpanel")).getByText("Choose the table columns").closest(".shortcuts-row");
+    expect([...(columns?.querySelectorAll("kbd") ?? [])].map((key) => key.textContent)).toEqual(["C"]);
+    const keys = [...dialog.querySelectorAll("kbd")].map((key) => key.textContent);
+    expect(keys).not.toContain("S");
+  });
+
+  describe("tabs", () => {
+    const tabs = () => within(screen.getByRole("dialog", { name: "Keyboard shortcuts" })).getAllByRole("tab");
+    const selected = () => tabs().filter((tab) => tab.getAttribute("aria-selected") === "true").map((tab) => tab.textContent);
+    const panel = () => screen.getByRole("tabpanel");
+
+    it("has the tabs List, Drawer, Charts and Global, with the list selected from the list", async () => {
+      await renderApp();
+      press("?", { shiftKey: true });
+      expect(screen.getByRole("tablist", { name: "Shortcuts by context" })).toBeInTheDocument();
+      expect(tabs().map((tab) => tab.textContent)).toEqual(["List", "Drawer", "Charts", "Global"]);
+      expect(selected()).toEqual(["List"]);
+      expect(tabs().map((tab) => tab.getAttribute("tabindex"))).toEqual(["0", "-1", "-1", "-1"]);
+      expect(panel()).toHaveAttribute("aria-labelledby", tabs()[0]?.id);
+      expect(tabs()[0]).toHaveAttribute("aria-controls", panel().id);
+      expect(within(panel()).getByText("Mine: only your issues")).toBeInTheDocument();
+      expect(within(panel()).queryByText("Edit labels")).toBeNull();
+    });
+
+    it("opens on the Drawer tab from the drawer", async () => {
+      await renderApp();
+      press("j");
+      press("Enter");
+      intoDrawer();
+      press("?", { shiftKey: true });
+      expect(selected()).toEqual(["Drawer"]);
+      expect(within(panel()).getByText("Edit labels")).toBeInTheDocument();
+    });
+
+    it("switches with the arrow keys, Home and End, moving the focus and the selection", async () => {
+      await renderApp();
+      press("?", { shiftKey: true });
+      const [list, drawer, charts, global] = tabs();
+      list?.focus();
+      press("ArrowRight", {}, list);
+      expect(selected()).toEqual(["Drawer"]);
+      expect(drawer).toHaveFocus();
+      expect(within(panel()).getByText("Edit labels")).toBeInTheDocument();
+      press("ArrowRight", {}, drawer);
+      expect(selected()).toEqual(["Charts"]);
+      expect(charts).toHaveFocus();
+      press("End", {}, charts);
+      expect(selected()).toEqual(["Global"]);
+      expect(global).toHaveFocus();
+      expect(within(panel()).getByText("Search by assignee")).toBeInTheDocument();
+      press("ArrowRight", {}, global);
+      expect(selected()).toEqual(["List"]);
+      press("ArrowLeft", {}, list);
+      expect(selected()).toEqual(["Global"]);
+      press("Home", {}, global);
+      expect(selected()).toEqual(["List"]);
+      expect(tabs().map((tab) => tab.getAttribute("tabindex"))).toEqual(["0", "-1", "-1", "-1"]);
+      fireEvent.click(charts as HTMLElement);
+      expect(selected()).toEqual(["Charts"]);
+    });
+
+    it("shows pairs on one row and folds the numbered keys on every tab", async () => {
+      await renderApp();
+      press("?", { shiftKey: true });
+      const keysOf = (label: string) =>
+        [...(within(panel()).getByText(label).closest(".shortcuts-row")?.querySelectorAll("kbd, .shortcuts-sep") ?? [])].map(
+          (el) => el.textContent,
+        );
+      expect(keysOf("Next / previous item")).toEqual(["j", "↓", "/", "k", "↑"]);
+      expect(keysOf("Half a page down / up")).toEqual(["Ctrl+d", "PgDn", "/", "Ctrl+u", "PgUp"]);
+      expect(keysOf("Next / previous page")).toEqual(["]", "/", "["]);
+      const fold = within(panel()).getByText(/^Chart panel: Releases/).closest(".shortcuts-row");
+      expect([...(fold?.querySelectorAll("kbd, .shortcuts-sep") ?? [])].map((el) => el.textContent)).toEqual(["1", "–", "6"]);
+      expect(within(panel()).queryByText("Releases panel")).toBeNull();
+      expect(panel().querySelectorAll(".shortcuts-row").length).toBeLessThanOrEqual(30);
+
+      fireEvent.click(tabs()[1] as HTMLElement);
+      const section = within(panel()).getByText(/^Enter a section:/).closest(".shortcuts-row");
+      expect([...(section?.querySelectorAll("kbd, .shortcuts-sep") ?? [])].map((el) => el.textContent)).toEqual(["1", "–", "5"]);
+      expect(within(panel()).queryByText("Enter the activity")).toBeNull();
+      expect(within(panel()).getByText("Scroll the issue down / up")).toBeInTheDocument();
+      expect(within(panel()).queryByText("Scroll the issue down")).toBeNull();
+    });
   });
 
   it("traps Tab, closes with Escape and with ?, and gives the focus back", async () => {
@@ -1095,12 +1188,16 @@ describe("cheat sheet and preference", () => {
     const dialog = screen.getByRole("dialog", { name: "Keyboard shortcuts" });
     const close = within(dialog).getByRole("button", { name: "Close" });
     const checkbox = within(dialog).getByRole("checkbox");
+    // The tab stop of the tablist is the selected tab; the others are left out of the cycle.
+    const selectedTab = within(dialog).getByRole("tab", { selected: true });
 
     press("Tab", { shiftKey: true }, close);
-    expect(document.activeElement).toBe(checkbox);
-    checkbox.focus();
-    press("Tab", {}, checkbox);
+    expect(document.activeElement).toBe(selectedTab);
+    selectedTab.focus();
+    press("Tab", {}, selectedTab);
     expect(document.activeElement).toBe(close);
+    checkbox.focus();
+    expect(document.activeElement).toBe(checkbox);
 
     press("Escape", {}, close);
     expect(sheet()).toBeNull();
@@ -1180,5 +1277,54 @@ describe("cheat sheet and preference", () => {
     await renderApp();
     press("k", { ctrlKey: true });
     expect(search()).toHaveFocus();
+  });
+});
+
+describe("state and columns keys", () => {
+  const stateButton = (name: RegExp) =>
+    within(screen.getByRole("group", { name: "Issue state" })).getByRole("button", { name });
+
+  it("cycles Open, Closed and All with f, and with the hidden S", async () => {
+    await renderApp();
+    expect(stateButton(/^Open/)).toHaveAttribute("aria-pressed", "true");
+    press("f");
+    expect(stateButton(/^Closed/)).toHaveAttribute("aria-pressed", "true");
+    press("S", { shiftKey: true });
+    expect(stateButton(/^All/)).toHaveAttribute("aria-pressed", "true");
+    press("f");
+    expect(stateButton(/^Open/)).toHaveAttribute("aria-pressed", "true");
+    press("S", { shiftKey: true });
+    expect(stateButton(/^Closed/)).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("opens the column picker with C in the table, moves inside it with j and k, and leaves the list cursor alone", async () => {
+    await renderApp();
+    press("j");
+    const marked = cursor();
+    press("C", { shiftKey: true });
+    const picker = screen.getByRole("dialog", { name: "Table columns" });
+    const boxes = within(picker)
+      .getAllByRole("checkbox")
+      .filter((checkbox) => !(checkbox as HTMLInputElement).disabled);
+    expect(boxes[0]).toHaveFocus();
+    press("j", {}, boxes[0] as HTMLElement);
+    expect(boxes[1]).toHaveFocus();
+    press("ArrowDown", {}, boxes[1] as HTMLElement);
+    expect(boxes[2]).toHaveFocus();
+    press("k", {}, boxes[2] as HTMLElement);
+    expect(boxes[1]).toHaveFocus();
+    expect(cursor()).toBe(marked);
+    press("Escape", {}, boxes[1] as HTMLElement);
+    expect(screen.queryByRole("dialog", { name: "Table columns" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Columns" })).toHaveFocus();
+  });
+
+  it("says that the columns are in the table view when C is pressed in the board", async () => {
+    await renderApp();
+    type("gb");
+    await waitFor(() => expect(cardIds().length).toBeGreaterThan(0));
+    press("C", { shiftKey: true });
+    expect(await screen.findByText("Columns are in the table view")).toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: "Table columns" })).toBeNull();
   });
 });

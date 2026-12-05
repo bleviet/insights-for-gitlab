@@ -166,6 +166,7 @@ export function IssuePanel({
   mergeRequests,
 }: IssuePanelProps) {
   const [columnLayout, setColumnLayout] = useState<TableLayout>(loadLayout);
+  const [columnPickerRequest, setColumnPickerRequest] = useState(0);
   const [pageIndex, setPageIndex] = useState(0);
   const [fitRows, setFitRows] = useState(16);
   const [standupState, setStandupState] = useState<StandupState>(() => {
@@ -813,6 +814,11 @@ export function IssuePanel({
       onNotify?.(STATE_TOASTS[next]);
       return true;
     }
+    if (id === "columns.open") {
+      if (viewMode === "table") setColumnPickerRequest((count) => count + 1);
+      else onNotify?.("Columns are in the table view");
+      return true;
+    }
     if (id === "standup.filter") {
       if (totalCoveredToday === 0) {
         onNotify?.("Nothing covered today");
@@ -1011,6 +1017,7 @@ export function IssuePanel({
 
             {viewMode === "table" && (
               <ColumnPicker
+                openRequest={columnPickerRequest}
                 layout={columnLayout}
                 onChange={(next) => {
                   setColumnLayout(next);

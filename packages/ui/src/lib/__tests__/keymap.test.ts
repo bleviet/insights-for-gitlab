@@ -1,12 +1,18 @@
 import { describe, expect, it } from "vitest";
 import {
+  type Binding,
   BINDINGS,
+  CHEAT_SHEET_FOLDS,
+  CHEAT_SHEET_PAIRS,
+  CHEAT_SHEET_TABS,
   cheatSheetRows,
   continuations,
   createKeymap,
   eventToken,
   parseShortcutsPreference,
   SEQUENCE_TIMEOUT_MS,
+  tabForContext,
+  type CheatSheetTab,
   type KeyContext,
   type KeyEventLike,
 } from "../keymap";
@@ -15,6 +21,12 @@ const press = (
   key: string,
   mods: Partial<{ ctrlKey: boolean; shiftKey: boolean; altKey: boolean; metaKey: boolean }> = {},
 ) => eventToken({ key, ctrlKey: false, shiftKey: false, altKey: false, metaKey: false, ...mods });
+
+/** The row with this label on a tab, over all groups. */
+const sheetRow = (tab: CheatSheetTab, label: string) =>
+  cheatSheetRows(tab)
+    .flatMap((group) => group.rows)
+    .find((row) => row.label === label || row.label.startsWith(`${label} `));
 
 const inContext = (when: (typeof BINDINGS)[number]["when"], context: KeyContext): boolean =>
   when === undefined || (typeof when === "string" ? when === context : when.includes(context));
@@ -49,10 +61,8 @@ describe("eventToken", () => {
       expect(createKeymap().feed("Ctrl-h", context)).toMatchObject({ kind: "command", id: "pane.left" });
       expect(createKeymap().feed("Ctrl-l", context)).toMatchObject({ kind: "command", id: "pane.right" });
     }
-    const rows = cheatSheetRows("Panes");
-    expect(rows.find((row) => row.label.startsWith("Focus the pane to the left"))?.sequences).toEqual([["Ctrl+h"]]);
-    expect(rows.find((row) => row.label.startsWith("Focus the pane to the right"))?.sequences).toEqual([["Ctrl+l"]]);
-    expect(rows.find((row) => row.label.startsWith("Open the item"))?.sequences).toEqual([["Enter"], ["o"], ["Space"]]);
+    expect(sheetRow("Global", "Focus the pane to the left / right")?.parts).toEqual([[["Ctrl+h"]], [["Ctrl+l"]]]);
+    expect(sheetRow("List", "Open the item")?.parts).toEqual([[["Enter"], ["o"], ["Space"]]]);
   });
 
   it("leaves other Ctrl and every Meta combination to the browser", () => {
@@ -292,28 +302,118 @@ describe("bindings", () => {
   });
 
   it("lists the drawer scroll and resize keys in the cheat sheet", () => {
-    expect(cheatSheetRows("Move").find((row) => row.label === "Scroll the issue to the top")?.sequences).toEqual([["g", "g"]]);
-    const issue = cheatSheetRows("Issue");
-    expect(issue.find((row) => row.label === "Narrower drawer")?.sequences).toEqual([["<"]]);
-    expect(issue.find((row) => row.label === "Wider drawer")?.sequences).toEqual([[">"]]);
-    expect(issue.find((row) => row.label === "Default drawer width")?.sequences).toEqual([["="]]);
+    expect(sheetRow("Drawer", "Scroll the issue to the top / bottom")?.parts).toEqual([[["g", "g"]], [["G"]]]);
+    expect(sheetRow("Drawer", "Narrower / wider drawer")?.parts).toEqual([[["<"]], [[">"]]]);
+    expect(sheetRow("Drawer", "Default drawer width")?.parts).toEqual([[["="]]]);
   });
 
-  it("groups the cheat sheet and joins alternatives into one row", () => {
-    const move = cheatSheetRows("Move");
-    expect(move.find((row) => row.label === "Next item")?.sequences).toEqual([["j"], ["↓"]]);
-    expect(move.find((row) => row.label === "Half a page down")?.sequences).toEqual([
-      ["Ctrl+d"],
-      ["PgDn"],
+  it("joins alternatives into one entry and opposite commands into one row", () => {
+    const next = sheetRow("List", "Next / previous item");
+    expect(next?.parts).toEqual([[["j"], ["↓"]], [["k"], ["↑"]]]);
+    expect(next?.separator).toBe("/");
+    expect(sheetRow("List", "Half a page down / up")?.parts).toEqual([
+      [["Ctrl+d"], ["PgDn"]],
+      [["Ctrl+u"], ["PgUp"]],
     ]);
-    expect(move.some((row) => row.label.includes("5G"))).toBe(false);
-    expect(move.find((row) => row.label === "Last item")?.sequences).toEqual([["G"]]);
-    const panels = cheatSheetRows("Panels");
-    expect(panels.find((row) => row.label === "Releases panel")?.sequences).toEqual([["1"]]);
-    expect(panels.find((row) => row.label === "Back to the issue list")?.sequences).toEqual([["0"]]);
-    expect(panels.find((row) => row.label === "Toggle the item's filter")?.sequences).toEqual([["Space"]]);
-    expect(cheatSheetRows("Drawer").find((row) => row.label === "Enter the activity")?.sequences).toEqual([["5"]]);
-    expect(cheatSheetRows("Views").some((row) => row.label === "Keyboard shortcuts")).toBe(true);
+    expect(sheetRow("List", "Next item")).toBeUndefined();
+    expect(sheetRow("List", "Previous item")).toBeUndefined();
+    expect(sheetRow("List", "First / last item")?.parts).toEqual([[["g", "g"]], [["G"]]]);
+    expect(sheetRow("Charts", "Toggle the item's filter")?.parts).toEqual([[["Space"]]]);
+    expect(sheetRow("Charts", "Back to the issue list")?.parts).toEqual([[["0"]]]);
+  });
+
+  it("folds the numbered keys into one range row", () => {
+    const panels = sheetRow("List", "Chart panel:");
+    expect(panels?.parts).toEqual([[["1"]], [["6"]]]);
+    expect(panels?.separator).toBe("–");
+    expect(sheetRow("Charts", "Chart panel:")?.parts).toEqual([[["1"]], [["6"]]]);
+    expect(sheetRow("Drawer", "Enter a section:")?.parts).toEqual([[["1"]], [["5"]]]);
+    for (const tab of CHEAT_SHEET_TABS) {
+      const rows = cheatSheetRows(tab).flatMap((group) => group.rows);
+      for (const row of rows) expect(row.parts.flat(2)).not.toContain("2");
+    }
+  });
+
+  it("joins a pair whose second half comes first in the bindings, keeping the declared order", () => {
+    const reversed: Binding[] = [
+      { id: "move.up", keys: [["k"]], when: "list", group: "Move", label: "Previous item" },
+      { id: "move.down", keys: [["j"]], when: "list", group: "Move", label: "Next item" },
+    ];
+    const [move] = cheatSheetRows("List", reversed);
+    expect(move?.rows).toEqual([{ label: "Next / previous item", parts: [[["j"]], [["k"]]], separator: "/" }]);
+  });
+
+  it("declares every pair and fold against real bindings of one group", () => {
+    for (const { first, second } of CHEAT_SHEET_PAIRS) {
+      const a = BINDINGS.filter((binding) => binding.id === first);
+      const b = BINDINGS.filter((binding) => binding.id === second);
+      expect(a.length, first).toBeGreaterThan(0);
+      expect(b.length, second).toBeGreaterThan(0);
+      expect(a[0]?.group, `${first} and ${second}`).toBe(b[0]?.group);
+    }
+    for (const { id } of CHEAT_SHEET_FOLDS) expect(BINDINGS.some((binding) => binding.id === id)).toBe(true);
+  });
+
+  it("sorts the bindings onto the tabs of their contexts", () => {
+    const labels = (tab: CheatSheetTab) => cheatSheetRows(tab).flatMap((group) => group.rows.map((row) => row.label));
+    expect(CHEAT_SHEET_TABS).toEqual(["List", "Drawer", "Charts", "Global"]);
+    expect(labels("Global")).toEqual(expect.arrayContaining(["Search by assignee", "New issue", "Keyboard shortcuts", "Table view"]));
+    expect(labels("Global")).not.toContain("Next / previous item");
+    expect(labels("List")).toContain("Mine: only your issues");
+    expect(labels("List")).not.toContain("Edit labels");
+    expect(labels("Drawer")).toContain("Edit labels");
+    expect(labels("Drawer")).toContain("In the activity: cycle all, comments only, history only");
+    expect(labels("Charts")).toContain("Leave the panel");
+    // Active in several contexts: one row on each tab it applies to.
+    for (const tab of ["List", "Drawer", "Charts"] as const) expect(labels(tab)).toContain("Open in GitLab");
+    expect(labels("Global")).not.toContain("Open in GitLab");
+    // Only groups with rows are returned.
+    for (const tab of CHEAT_SHEET_TABS) {
+      for (const group of cheatSheetRows(tab)) expect(group.rows.length).toBeGreaterThan(0);
+    }
+  });
+
+  it("opens the cheat sheet on the tab of the key context", () => {
+    expect(tabForContext("list")).toBe("List");
+    expect(tabForContext("drawer")).toBe("Drawer");
+    expect(tabForContext("zone")).toBe("Drawer");
+    expect(tabForContext("panel")).toBe("Charts");
+  });
+
+  it("keeps each tab short enough for one window", () => {
+    for (const tab of CHEAT_SHEET_TABS) {
+      const rows = cheatSheetRows(tab).reduce((count, group) => count + group.rows.length, 0);
+      expect(rows, tab).toBeLessThanOrEqual(40);
+    }
+  });
+});
+
+describe("state and columns keys", () => {
+  it("cycles the issue state with f and with the hidden S, in the list only", () => {
+    for (const key of ["f", "S"]) {
+      expect(createKeymap().feed(key, "list")).toMatchObject({ kind: "command", id: "state.cycle", key });
+    }
+    expect(createKeymap().feed("f", "drawer")).toEqual({ kind: "none" });
+    expect(createKeymap().feed("f", "panel")).toEqual({ kind: "none" });
+    expect(createKeymap().feed("f", "zone")).toMatchObject({ kind: "command", id: "zone.filter" });
+    expect(createKeymap().feed("S", "zone")).toEqual({ kind: "none" });
+  });
+
+  it("lists f for the state cycle, but not the hidden S", () => {
+    const row = sheetRow("List", "Cycle Open, Closed and All issues");
+    expect(row?.parts).toEqual([[["f"]]]);
+    for (const tab of CHEAT_SHEET_TABS) {
+      const keys = cheatSheetRows(tab).flatMap((group) => group.rows.flatMap((r) => r.parts.flat(2)));
+      expect(keys, tab).not.toContain("S");
+    }
+    const hidden = BINDINGS.filter((binding) => binding.hidden);
+    expect(hidden.map((binding) => binding.keys)).toEqual([[["S"]]]);
+  });
+
+  it("opens the column picker with C in the list and lists it", () => {
+    expect(createKeymap().feed("C", "list")).toMatchObject({ kind: "command", id: "columns.open" });
+    expect(createKeymap().feed("C", "drawer")).toEqual({ kind: "none" });
+    expect(sheetRow("List", "Choose the table columns")?.parts).toEqual([[["C"]]]);
   });
 });
 

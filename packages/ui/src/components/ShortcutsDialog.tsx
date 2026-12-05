@@ -1,17 +1,22 @@
-import { useEffect, useId, useRef, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { Fragment, useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { X } from "lucide-react";
-import { cheatSheetRows, GROUPS } from "../lib/keymap";
+import { CHEAT_SHEET_TABS, cheatSheetRows, type CheatSheetTab } from "../lib/keymap";
 
 interface ShortcutsDialogProps {
+  /** The tab that opens first: the one of the key context the dialog was opened from. */
+  initialTab: CheatSheetTab;
   enabled: boolean;
   onChangeEnabled: (enabled: boolean) => void;
   onClose: () => void;
 }
 
-const FOCUSABLE = 'button, input, [href], [tabindex]:not([tabindex="-1"])';
+const FOCUSABLE = 'button:not([tabindex="-1"]), input, [href], [tabindex]:not([tabindex="-1"])';
 
-/** The cheat sheet: every binding by group and the switch that turns the single-key shortcuts off. */
-export function ShortcutsDialog({ enabled, onChangeEnabled, onClose }: ShortcutsDialogProps) {
+/** The cheat sheet: the bindings by group on a tab per context, and the switch that turns the single-key shortcuts off. */
+export function ShortcutsDialog({ initialTab, enabled, onChangeEnabled, onClose }: ShortcutsDialogProps) {
+  const [tab, setTab] = useState<CheatSheetTab>(initialTab);
+  const idBase = useId();
+  const tabRefs = useRef<Map<CheatSheetTab, HTMLButtonElement>>(new Map());
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const closeRef = useRef<HTMLButtonElement | null>(null);
@@ -23,6 +28,26 @@ export function ShortcutsDialog({ enabled, onChangeEnabled, onClose }: Shortcuts
       if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
     };
   }, []);
+
+  const handleTabKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>) => {
+    const index = CHEAT_SHEET_TABS.indexOf(tab);
+    const last = CHEAT_SHEET_TABS.length - 1;
+    const target =
+      event.key === "ArrowRight"
+        ? (index + 1) % CHEAT_SHEET_TABS.length
+        : event.key === "ArrowLeft"
+          ? (index + last) % CHEAT_SHEET_TABS.length
+          : event.key === "Home"
+            ? 0
+            : event.key === "End"
+              ? last
+              : null;
+    const next = target === null ? undefined : CHEAT_SHEET_TABS[target];
+    if (!next) return;
+    event.preventDefault();
+    setTab(next);
+    tabRefs.current.get(next)?.focus();
+  };
 
   const handleKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
     if (event.key === "Escape" || event.key === "?") {
@@ -88,29 +113,71 @@ export function ShortcutsDialog({ enabled, onChangeEnabled, onClose }: Shortcuts
             : "The single-key shortcuts are off. Ctrl/Cmd+K and Esc (or Ctrl+[) still work."}
         </p>
 
-        <div className="shortcuts-groups">
-          {GROUPS.map((group) => (
-            <section key={group} className="shortcuts-group" aria-label={group}>
-              <h3>{group}</h3>
-              <dl>
-                {cheatSheetRows(group).map((row) => (
-                  <div key={row.label} className="shortcuts-row">
-                    <dt>{row.label}</dt>
-                    <dd>
-                      {row.sequences.map((sequence) => (
-                        <span key={sequence.join(" ")} className="shortcuts-keys">
-                          {sequence.map((key, index) => (
-                            <kbd key={index} className="kbd">
-                              {key}
-                            </kbd>
+        <div className="shortcuts-tabs" role="tablist" aria-label="Shortcuts by context">
+          {CHEAT_SHEET_TABS.map((name) => (
+            <button
+              key={name}
+              ref={(node) => {
+                if (node) tabRefs.current.set(name, node);
+                else tabRefs.current.delete(name);
+              }}
+              type="button"
+              role="tab"
+              id={`${idBase}-tab-${name}`}
+              aria-selected={tab === name}
+              aria-controls={`${idBase}-panel`}
+              tabIndex={tab === name ? 0 : -1}
+              className={`shortcuts-tab${tab === name ? " active" : ""}`}
+              onClick={() => setTab(name)}
+              onKeyDown={handleTabKeyDown}
+            >
+              {name}
+            </button>
+          ))}
+        </div>
+        {/* Every tab is laid out in the same grid cell, the others hidden, so the dialog keeps the size of the tallest. */}
+        <div className="shortcuts-panels">
+          {CHEAT_SHEET_TABS.map((name) => (
+            <div
+              key={name}
+              className={`shortcuts-groups${tab === name ? "" : " is-inactive"}`}
+              {...(tab === name
+                ? { role: "tabpanel", id: `${idBase}-panel`, "aria-labelledby": `${idBase}-tab-${name}` }
+                : { "aria-hidden": true, inert: true })}
+            >
+              {cheatSheetRows(name).map(({ group, rows }) => (
+                <section key={group} className="shortcuts-group" aria-label={group}>
+                  <h3>{group}</h3>
+                  <dl>
+                    {rows.map((row) => (
+                      <div key={row.label} className="shortcuts-row">
+                        <dt>{row.label}</dt>
+                        <dd>
+                          {row.parts.map((sequences, partIndex) => (
+                            <Fragment key={partIndex}>
+                              {partIndex > 0 && (
+                                <span className="shortcuts-sep" aria-hidden="true">
+                                  {row.separator}
+                                </span>
+                              )}
+                              {sequences.map((sequence) => (
+                                <span key={sequence.join(" ")} className="shortcuts-keys">
+                                  {sequence.map((key, index) => (
+                                    <kbd key={index} className="kbd">
+                                      {key}
+                                    </kbd>
+                                  ))}
+                                </span>
+                              ))}
+                            </Fragment>
                           ))}
-                        </span>
-                      ))}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-            </section>
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                </section>
+              ))}
+            </div>
           ))}
         </div>
         <p className="shortcuts-note">

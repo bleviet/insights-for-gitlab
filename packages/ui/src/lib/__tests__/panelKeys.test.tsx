@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../../App";
 import { installEscapeAlias } from "../escapeAlias";
@@ -182,6 +182,17 @@ describe("panel numbers", () => {
     await waitFor(() => expect(focusedPanel()).toBe("workflow"));
     expect(panel("mix")).not.toBeNull();
     expect(itemCursor()).toBe(items("workflow")[0]);
+  });
+});
+
+describe("cheat sheet from a panel", () => {
+  it("opens on the Charts tab while a chart panel has the keyboard", async () => {
+    await renderApp();
+    press("2");
+    press("?", { shiftKey: true });
+    const tab = screen.getByRole("tab", { selected: true });
+    expect(tab).toHaveTextContent("Charts");
+    expect(within(screen.getByRole("tabpanel")).getByText("Leave the panel")).toBeInTheDocument();
   });
 });
 

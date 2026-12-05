@@ -5932,7 +5932,7 @@ button.reaction-pill[aria-disabled="true"] {
 }
 
 .shortcuts-card {
-  width: min(760px, 100%);
+  width: min(960px, 100%);
 }
 
 .shortcuts-card:focus {
@@ -5955,10 +5955,51 @@ button.reaction-pill[aria-disabled="true"] {
   color: var(--muted);
 }
 
-.shortcuts-groups {
+.shortcuts-tabs {
+  display: flex;
+  gap: 0.25rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.shortcuts-tab {
+  padding: 0.35rem 0.8rem;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.shortcuts-tab:hover,
+.shortcuts-tab.active {
+  color: var(--heading);
+}
+
+.shortcuts-tab.active {
+  border-bottom-color: var(--accent);
+}
+
+.shortcuts-panels {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 1rem 1.5rem;
+}
+
+/* All tabs share one cell, so the cell has the height of the tallest and switching keeps the size. */
+.shortcuts-groups {
+  grid-area: 1 / 1;
+  columns: 2 300px;
+  column-gap: 1.5rem;
+}
+
+.shortcuts-groups.is-inactive {
+  visibility: hidden;
+}
+
+.shortcuts-group {
+  break-inside: avoid;
+  margin-bottom: 0.6rem;
 }
 
 .shortcuts-group h3 {
@@ -5973,7 +6014,7 @@ button.reaction-pill[aria-disabled="true"] {
   margin: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.3rem;
+  gap: 0.12rem;
 }
 
 .shortcuts-row {
@@ -5991,7 +6032,8 @@ button.reaction-pill[aria-disabled="true"] {
 .shortcuts-row dd {
   margin: 0;
   display: flex;
-  flex-wrap: wrap;
+  flex-shrink: 0;
+  flex-wrap: nowrap;
   justify-content: flex-end;
   gap: 0.2rem 0.5rem;
 }
@@ -5999,6 +6041,10 @@ button.reaction-pill[aria-disabled="true"] {
 .shortcuts-keys {
   display: inline-flex;
   gap: 0.2rem;
+}
+
+.shortcuts-sep {
+  color: var(--muted);
 }
 
 .which-key-region,
