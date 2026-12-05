@@ -87,11 +87,14 @@ describe("data manager functions", () => {
       web_url: null,
       created_at: "2026-01-01T00:00:00.000Z",
       updated_at: "2026-01-01T00:00:00.000Z",
+      state: "opened" as const,
+      merged_at: null,
+      closed_at: null,
       issue_ids: [],
       issues_updated_at: null,
     });
-    await store.replaceMergeRequests(201, [mergeRequest(1, 201)]);
-    await store.replaceMergeRequests(202, [mergeRequest(2, 202)]);
+    await store.replaceMergeRequests(201, "opened", [mergeRequest(1, 201)]);
+    await store.replaceMergeRequests(202, "opened", [mergeRequest(2, 202)]);
 
     await deleteLocalProjects(db, [201]);
 

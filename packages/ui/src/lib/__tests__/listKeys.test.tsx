@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 
 import { App } from "../../App";
 import { MergeRequestPanel } from "../../components/MergeRequestPanel";
 import { TodoPanel } from "../../components/TodoPanel";
-import { clearGitLabToken, setGitLabToken } from "../gitlabToken";
+import { clearGitLabToken, getGitLabToken, setGitLabToken } from "../gitlabToken";
 import { setHost, type InsightsHost } from "../host";
 import { createKeymap } from "../keymap";
 import { NO_MERGE_REQUEST_FILTERS, type MergeRequestFilters, type MergeRequestSort } from "../mergeRequests";
@@ -47,6 +47,7 @@ vi.mock("../../components/OverviewWorkspace", () => ({
 }));
 
 const me: GitLabUser = { name: "Me", username: "me", avatar_url: null, web_url: null };
+const ann: GitLabUser = { name: "Ann", username: "ann", avatar_url: null, web_url: null };
 const press = (key: string, init: KeyboardEventInit = {}, target: Element = document.body) =>
   fireEvent.keyDown(target, { key, ...init });
 const run = (id: Parameters<typeof dispatchCommand>[0], key = ""): boolean => {
@@ -140,7 +141,7 @@ describe("merge requests", () => {
         onChangeFilters={setFilters}
         sort={sort}
         onChangeSort={setSort}
-        me={null}
+        me={ann}
         controls={null}
         scopeActive={false}
         onShowIssue={vi.fn()}
@@ -659,8 +660,10 @@ describe("in the app", () => {
     issues: [issue(1, { assignee: "me" }), issue(2, { assignee: "ann" })],
     merge_requests: [
       mergeRequest(10, { author: "me" }),
-      mergeRequest(11, { author: "ann" }),
-      mergeRequest(12, { author: "ann", reviewers: ["bob"] }),
+      mergeRequest(11, { author: "ann", reviewers: ["me"] }),
+      mergeRequest(12, { author: "ann", assignees: ["me"] }),
+      mergeRequest(13, { author: "ann", reviewers: ["bob"] }),
+      mergeRequest(14, { author: "me", state: "merged" }),
     ],
     filter_options: { teams: ["Core"], contexts: [], milestones: [], min_date: "2026-01-01", max_date: "2026-01-31" },
     label_styles: {},
@@ -682,7 +685,10 @@ describe("in the app", () => {
     fetchDashboard.mockResolvedValue(payload);
     window.history.replaceState(null, "", `/${search}`);
     render(<App />);
-    await screen.findByRole("group", { name: "List" });
+    // The issue list has no switch; the other lists have one.
+    if (search.includes("list=")) await screen.findByRole("group", { name: "List" });
+    else await screen.findByRole("region", { name: "Issues" });
+    if (search.includes("merge-requests") && getGitLabToken()) await screen.findByRole("table");
     // The list registers its keys in an effect, which can run after it appeared.
     await act(async () => undefined);
   }
@@ -691,22 +697,24 @@ describe("in the app", () => {
   it("switches the list with g i, g m and g d, as the switch does", async () => {
     setGitLabToken("glpat-a");
     await show();
+    expect(screen.queryByRole("group", { name: "List" })).toBeNull();
     sequence("g", "m");
-    expect(await screen.findByRole("region", { name: "Merge requests" })).toBeInTheDocument();
-    expect(pressed()).toBe("Merge requests");
+    expect(await screen.findByRole("region", { name: "My merge requests" })).toBeInTheDocument();
+    expect(pressed()).toBe("My merge requests");
     await waitFor(() => expect(window.location.search).toBe("?list=merge-requests"));
 
     sequence("g", "d");
     expect(await screen.findByText("Todo 1")).toBeInTheDocument();
-    expect(pressed()).toBe("To-dos");
+    expect(pressed()).toBe("My to-dos");
 
     sequence("g", "i");
     expect(await screen.findByRole("region", { name: "Issues" })).toBeInTheDocument();
-    expect(pressed()).toBe("Issues");
+    expect(screen.queryByRole("group", { name: "List" })).toBeNull();
     await waitFor(() => expect(window.location.search).toBe(""));
   });
 
   it("switches the list from the merge requests too", async () => {
+    setGitLabToken("glpat-a");
     await show("?list=merge-requests");
     sequence("g", "d");
     expect(await screen.findByText("Todo 1")).toBeInTheDocument();
@@ -734,7 +742,7 @@ describe("in the app", () => {
     expect(screen.getByText("Loading analytics dataset...")).toBeInTheDocument();
   });
 
-  it("toggles Mine with M on the issues and on the merge requests", async () => {
+  it("toggles Mine with M on the issues, and does nothing with M in the merge requests", async () => {
     setGitLabToken("glpat-a");
     await show();
     await waitFor(() => expect(account()).toHaveAttribute("aria-label", "Account: @me"));
@@ -746,10 +754,12 @@ describe("in the app", () => {
     expect(mineChip()).toBeNull();
 
     sequence("g", "m");
-    await screen.findByRole("region", { name: "Merge requests" });
+    await screen.findByRole("region", { name: "My merge requests" });
+    expect(screen.getByText("3 merge requests")).toBeInTheDocument();
     press("M", { shiftKey: true });
-    expect(mineChip()).not.toBeNull();
-    expect(screen.getByText("1 merge request")).toBeInTheDocument();
+    expect(mineChip()).toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByText("3 merge requests")).toBeInTheDocument();
   });
 
   it("opens the account menu with the connect form on M when the identity is unknown", async () => {
@@ -770,6 +780,7 @@ describe("in the app", () => {
   });
 
   it("drives the merge requests with the keys", async () => {
+    setGitLabToken("glpat-a");
     await show("?list=merge-requests");
     press("j");
     expect(cursorIds()).toEqual([10]);
@@ -783,6 +794,7 @@ describe("in the app", () => {
   });
 
   it("scrolls the page with the arrow keys until the cursor is shown", async () => {
+    setGitLabToken("glpat-a");
     await show("?list=merge-requests");
     expect(press("ArrowDown")).toBe(true);
     expect(cursorIds()).toEqual([]);
@@ -843,7 +855,7 @@ describe("in the app", () => {
     expect(document.querySelector(".insights-app")).toHaveAttribute("data-key-pane", "drawer");
 
     sequence("g", "m");
-    expect(await screen.findByRole("region", { name: "Merge requests" })).toBeInTheDocument();
+    expect(await screen.findByRole("region", { name: "My merge requests" })).toBeInTheDocument();
     expect(document.querySelector(".insights-app")).toHaveAttribute("data-key-pane", "list");
     expect(screen.getByLabelText("drawer")).toBeInTheDocument();
   });
@@ -885,6 +897,7 @@ describe("in the app", () => {
   });
 
   it("hides the cursor when the shortcuts are turned off", async () => {
+    setGitLabToken("glpat-a");
     await show("?list=merge-requests");
     press("j");
     expect(cursorIds()).toEqual([10]);

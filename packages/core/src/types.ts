@@ -29,7 +29,10 @@ export interface RawIssue {
   milestone_start_date: string | null;
 }
 
-/** An open merge request of a tracked project; closed and merged ones are not stored. */
+/**
+ * A merge request of a tracked project: an open one, or a merged or closed one updated within
+ * the sync window.
+ */
 export interface RawMergeRequest {
   id: number;
   iid: number;
@@ -45,6 +48,10 @@ export interface RawMergeRequest {
   web_url: string | null;
   created_at: string;
   updated_at: string;
+  /** GitLab's `locked` (a transient state of an open merge request) is stored as `opened`. */
+  state: "opened" | "merged" | "closed";
+  merged_at: string | null;
+  closed_at: string | null;
   /** Global ids of the issues it relates to; meaningful once `issues_updated_at` is set. */
   issue_ids: number[];
   /** The `updated_at` the links were read for; null until they were read. */

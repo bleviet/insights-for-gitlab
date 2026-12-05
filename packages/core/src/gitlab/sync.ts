@@ -20,6 +20,8 @@ const HISTORY_ISSUES_PER_RUN = 500;
 const MERGE_REQUEST_LINKS_PER_RUN = 200;
 /** Most reads of one project's merge request list in a run, when it changes while it is read. */
 const MERGE_REQUEST_READS = 3;
+/** Merged and closed merge requests are kept when they were updated within this many days. */
+const MERGE_REQUEST_HISTORY_DAYS = 90;
 
 /** A project to sync. `fullPath` is looked up (and stored) when omitted. */
 export interface SyncProject {
@@ -271,20 +273,23 @@ export class SmartSyncEngine {
   }
 
   /**
-   * Keeps the open merge requests of the projects current. They change on their own, not with
-   * the issues, so this runs for every reachable project, also those pre-flight skipped, and
-   * every minute. Page 1 decides: when its `X-Total` equals the stored count and its newest
+   * Keeps the merge requests of the projects current: the open ones, then the merged and the
+   * closed ones updated within the last {@link MERGE_REQUEST_HISTORY_DAYS} days (counted from the
+   * clock of the syncer). Each state is its own list, read one after the other per project, and
+   * a row that leaves the window disappears with the next read of its list. They change on their
+   * own, not with the issues, so this runs for every reachable project, also those pre-flight
+   * skipped, and every minute. For each list, page 1 decides: when its `X-Total` equals the stored count and its newest
    * `updated_at` equals the newest stored one, the list is taken as unchanged and no further
    * page is read and nothing is written (the database stays untouched; the engine drops its
    * cached payload at the end of every run anyway). This holds as long as the stored rows are
    * a list GitLab really had, which {@link refreshMergeRequests} makes sure of. Otherwise all
    * pages are read and the stored rows are replaced in one transaction; a page that fails
-   * leaves them alone. A 403 or 404 on the list means the project has none (merge
-   * requests are disabled or not visible), so its stored rows are deleted.
+   * leaves them alone. A 403 or 404 on a list means the project has none (merge
+   * requests are disabled or not visible), so its stored rows of that state are deleted.
    *
    * Then the links to issues of at most {@link MERGE_REQUEST_LINKS_PER_RUN} merge requests that
    * are new or changed are read, newest first. Any other error logs one warning and ends that
-   * project for this run; like labels and histories it never fails the sync and is not
+   * project for this run (its remaining states included); like labels and histories it never fails the sync and is not
    * recorded in `last_error`.
    */
   async syncMergeRequests(projects: readonly SyncProject[], signal?: AbortSignal): Promise<void> {
@@ -299,7 +304,10 @@ export class SmartSyncEngine {
       await mapLimit(projects, this.concurrency, async (project) => {
         if (signal?.aborted) return;
         try {
-          await this.refreshMergeRequests(client, project.id);
+          const since = new Date(this.now().getTime() - MERGE_REQUEST_HISTORY_DAYS * 86_400_000).toISOString();
+          await this.refreshMergeRequests(client, project.id, "opened");
+          await this.refreshMergeRequests(client, project.id, "merged", since);
+          await this.refreshMergeRequests(client, project.id, "closed", since);
         } catch (error) {
           stop(project.id, error);
         }
@@ -334,16 +342,22 @@ export class SmartSyncEngine {
    * on a busy project it would otherwise discard every read, and a list at most one row short
    * is better than none (the next run sees another count or newest time and reads again). A list
    * whose `X-Total` keeps changing throws, so the stored rows stay and the next run tries again.
+   * This reads the list of one `state`; `updatedAfter` leaves out merge requests not updated since.
    */
-  private async refreshMergeRequests(client: GitLabClient, projectId: number): Promise<void> {
-    const stored = await this.store.mergeRequestState(projectId);
+  private async refreshMergeRequests(
+    client: GitLabClient,
+    projectId: number,
+    state: RawMergeRequest["state"],
+    updatedAfter?: string,
+  ): Promise<void> {
+    const stored = await this.store.mergeRequestState(projectId, state);
     for (let read = 0; read < MERGE_REQUEST_READS; read++) {
       const rows = new Map<number, RawMergeRequest>();
       let total: number | null = null;
       let pages = 0;
       let moved = false;
       try {
-        for await (const page of client.listMergeRequestPages(projectId)) {
+        for await (const page of client.listMergeRequestPages(projectId, state, updatedAfter)) {
           if (pages === 0) {
             if (page.total === stored.count && sameTime(page.items[0]?.updated_at, stored.newest_updated_at)) return;
             total = page.total;
@@ -361,11 +375,11 @@ export class SmartSyncEngine {
       } catch (error) {
         const none = error instanceof GitLabApiError && (error.status === 403 || error.status === 404);
         if (pages > 0 || !none) throw error;
-        if (stored.count > 0) await this.store.replaceMergeRequests(projectId, []);
+        if (stored.count > 0) await this.store.replaceMergeRequests(projectId, state, []);
         return;
       }
       if (!moved) {
-        await this.store.replaceMergeRequests(projectId, [...rows.values()]);
+        await this.store.replaceMergeRequests(projectId, state, [...rows.values()]);
         return;
       }
     }

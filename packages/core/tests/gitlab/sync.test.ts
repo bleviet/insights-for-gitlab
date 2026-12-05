@@ -691,6 +691,9 @@ describe("syncMergeRequests", () => {
     return { ...kit, project };
   }
 
+  const openedListRequests = (gitlab: MockGitLab) =>
+    gitlab.mergeRequestListRequests().filter((r) => r.params.get("state") === "opened");
+
   /** Counts every statement that can change the database. */
   function watchWrites(driver: NodeSqliteDriver) {
     return [vi.spyOn(driver, "run"), vi.spyOn(driver, "exec"), vi.spyOn(driver, "transaction")];
@@ -717,7 +720,7 @@ describe("syncMergeRequests", () => {
     expect((await store.getProject(1))?.last_error ?? null).toBeNull();
   });
 
-  it("makes one request and no database write for an unchanged project", async () => {
+  it("makes one request per state and no database write for an unchanged project", async () => {
     const { driver, gitlab, engine } = await withMergeRequests();
     await engine.syncMergeRequests([{ id: 1 }]);
     gitlab.requests.length = 0;
@@ -725,18 +728,22 @@ describe("syncMergeRequests", () => {
 
     await engine.syncMergeRequests([{ id: 1 }]);
 
-    expect(gitlab.requests.map((r) => r.path)).toEqual(["/api/v4/projects/1/merge_requests"]);
+    expect(gitlab.requests.map((r) => [r.path, r.params.get("state"), r.params.get("page")])).toEqual([
+      ["/api/v4/projects/1/merge_requests", "opened", "1"],
+      ["/api/v4/projects/1/merge_requests", "merged", "1"],
+      ["/api/v4/projects/1/merge_requests", "closed", "1"],
+    ]);
     for (const write of writes) expect(write).not.toHaveBeenCalled();
   });
 
-  it("makes one request and no database write when the project has none and none are stored", async () => {
+  it("makes one request per state and no database write when the project has none and none are stored", async () => {
     const { driver, gitlab, engine } = await withMergeRequests(0);
     const writes = watchWrites(driver);
 
     await engine.syncMergeRequests([{ id: 1 }]);
     await engine.syncMergeRequests([{ id: 1 }]);
 
-    expect(gitlab.requests.map((r) => r.path)).toEqual(Array(2).fill("/api/v4/projects/1/merge_requests"));
+    expect(gitlab.requests.map((r) => r.path)).toEqual(Array(6).fill("/api/v4/projects/1/merge_requests"));
     for (const write of writes) expect(write).not.toHaveBeenCalled();
   });
 
@@ -744,12 +751,12 @@ describe("syncMergeRequests", () => {
     const { gitlab, project, engine } = await withMergeRequests(5);
     project.mergeRequestsPageSize = 2;
     await engine.syncMergeRequests([{ id: 1 }]);
-    expect(gitlab.mergeRequestListRequests()).toHaveLength(3);
+    expect(openedListRequests(gitlab)).toHaveLength(3);
     gitlab.requests.length = 0;
 
     await engine.syncMergeRequests([{ id: 1 }]);
 
-    expect(gitlab.mergeRequestListRequests().map((r) => r.params.get("page"))).toEqual(["1"]);
+    expect(openedListRequests(gitlab).map((r) => r.params.get("page"))).toEqual(["1"]);
   });
 
   it("removes a merge request that is no longer open", async () => {
@@ -767,6 +774,107 @@ describe("syncMergeRequests", () => {
     project.mergeRequests = [];
     await engine.syncMergeRequests([{ id: 1 }]);
     expect(await store.listMergeRequests(1)).toEqual([]);
+  });
+
+  it("reads the open, merged and closed lists in turn, the last two from 90 days before now", async () => {
+    const { gitlab, engine } = await withMergeRequests(0);
+
+    await engine.syncMergeRequests([{ id: 1 }]);
+
+    expect(gitlab.mergeRequestListRequests().map((r) => [r.params.get("state"), r.params.get("updated_after")])).toEqual([
+      ["opened", null],
+      ["merged", "2024-11-03T12:00:00.000Z"],
+      ["closed", "2024-11-03T12:00:00.000Z"],
+    ]);
+  });
+
+  it("stores merged and closed merge requests with their dates next to the open ones", async () => {
+    const { store, project, engine } = await withMergeRequests(1);
+    project.mergeRequests.push(
+      mr(2, "2025-01-05T00:00:00.000Z", { state: "merged", merged_at: "2025-01-05T00:00:00.000Z" }),
+      mr(3, "2025-01-06T00:00:00.000Z", { state: "closed", closed_at: "2025-01-06T00:00:00.000Z" }),
+      mr(4, "2024-10-01T00:00:00.000Z", { state: "merged", merged_at: "2024-10-01T00:00:00.000Z" }),
+    );
+    project.mergeRequestIssues.set(2, []);
+    project.mergeRequestIssues.set(3, []);
+
+    await engine.syncMergeRequests([{ id: 1 }]);
+
+    expect((await store.listMergeRequests(1)).map((m) => [m.iid, m.state, m.merged_at, m.closed_at])).toEqual([
+      [1, "opened", null, null],
+      [2, "merged", "2025-01-05T00:00:00.000Z", null],
+      [3, "closed", null, "2025-01-06T00:00:00.000Z"],
+    ]);
+  });
+
+  it("skips an unchanged list per state and replaces only the changed one", async () => {
+    const { store, gitlab, project, engine } = await withMergeRequests(1);
+    project.mergeRequests.push(mr(2, "2025-01-05T00:00:00.000Z", { state: "merged", merged_at: "2025-01-05T00:00:00.000Z" }));
+    project.mergeRequestIssues.set(2, []);
+    await engine.syncMergeRequests([{ id: 1 }]);
+    gitlab.requests.length = 0;
+    project.mergeRequestsPageSize = 1;
+    project.mergeRequests.push(
+      mr(3, "2025-01-06T00:00:00.000Z", { state: "closed", closed_at: "2025-01-06T00:00:00.000Z" }),
+      mr(4, "2025-01-07T00:00:00.000Z", { state: "closed", closed_at: "2025-01-07T00:00:00.000Z" }),
+    );
+    project.mergeRequestIssues.set(3, []);
+    project.mergeRequestIssues.set(4, []);
+
+    await engine.syncMergeRequests([{ id: 1 }]);
+
+    expect(gitlab.mergeRequestListRequests().map((r) => [r.params.get("state"), r.params.get("page")])).toEqual([
+      ["opened", "1"],
+      ["merged", "1"],
+      ["closed", "1"],
+      ["closed", "2"],
+    ]);
+    expect((await store.listMergeRequests(1)).map((m) => [m.iid, m.state])).toEqual([
+      [1, "opened"],
+      [2, "merged"],
+      [3, "closed"],
+      [4, "closed"],
+    ]);
+  });
+
+  it("drops a merged merge request that GitLab no longer lists for the window", async () => {
+    const { store, project, engine } = await withMergeRequests(1);
+    project.mergeRequests.push(mr(2, "2025-01-05T00:00:00.000Z", { state: "merged", merged_at: "2025-01-05T00:00:00.000Z" }));
+    project.mergeRequestIssues.set(2, []);
+    await engine.syncMergeRequests([{ id: 1 }]);
+
+    project.mergeRequests = project.mergeRequests.filter((m) => m.iid !== 2);
+    await engine.syncMergeRequests([{ id: 1 }]);
+
+    expect((await store.listMergeRequests(1)).map((m) => m.iid)).toEqual([1]);
+  });
+
+  it("stores a merge request that was merged once, as merged, and reads its links", async () => {
+    const { store, project, engine } = await withMergeRequests(2);
+    await engine.syncMergeRequests([{ id: 1 }]);
+
+    project.mergeRequests[0] = mr(1, "2025-01-08T00:00:00.000Z", { state: "merged", merged_at: "2025-01-08T00:00:00.000Z" });
+    await engine.syncMergeRequests([{ id: 1 }]);
+
+    const stored = await store.listMergeRequests(1);
+    expect(stored.map((m) => [m.iid, m.state])).toEqual([
+      [1, "merged"],
+      [2, "opened"],
+    ]);
+    expect(stored[0]).toMatchObject({ merged_at: "2025-01-08T00:00:00.000Z", issue_ids: [10], issues_updated_at: "2025-01-08T00:00:00.000Z" });
+  });
+
+  it("stops a project for the run when its merged list fails, after the open list was stored", async () => {
+    const { store, gitlab, project, engine } = await withMergeRequests(1);
+    project.mergeRequests.push(mr(2, "2025-01-05T00:00:00.000Z", { state: "merged", merged_at: "2025-01-05T00:00:00.000Z" }));
+    gitlab.override = (r) => (r.params.get("state") === "merged" ? new Response("", { status: 500 }) : undefined);
+
+    await engine.syncMergeRequests([{ id: 1 }]);
+
+    expect((await store.listMergeRequests(1)).map((m) => m.iid)).toEqual([1]);
+    expect(gitlab.mergeRequestListRequests().map((r) => r.params.get("state"))).toEqual(["opened", "merged"]);
+    expect(gitlab.requestsTo(/related_issues$/)).toHaveLength(0);
+    expect(console.warn).toHaveBeenCalledTimes(1);
   });
 
   it("adds a new merge request and replaces the count even when the newest update is the same", async () => {
@@ -850,7 +958,7 @@ describe("syncMergeRequests", () => {
     const writes = watchWrites(driver);
     gitlab.requests.length = 0;
     await engine.syncMergeRequests([{ id: 1 }]);
-    expect(gitlab.requests).toHaveLength(1);
+    expect(gitlab.requests).toHaveLength(3);
     for (const write of writes) expect(write).not.toHaveBeenCalled();
   });
 
@@ -886,7 +994,7 @@ describe("syncMergeRequests", () => {
 
     expect(console.warn).not.toHaveBeenCalled();
     expect((await store.listMergeRequests(1)).map((m) => m.iid)).toEqual([1, 2, 3, 4, 5]);
-    expect(gitlab.mergeRequestListRequests().filter((r) => r.params.get("page") === "1")).toHaveLength(2);
+    expect(openedListRequests(gitlab).filter((r) => r.params.get("page") === "1")).toHaveLength(2);
   });
 
   it("stores the rows of the last read when a merge request keeps being updated, instead of never storing the project", async () => {
@@ -906,7 +1014,7 @@ describe("syncMergeRequests", () => {
     await engine.syncMergeRequests([{ id: 1 }]);
 
     expect(console.warn).not.toHaveBeenCalled();
-    expect(gitlab.mergeRequestListRequests().filter((r) => r.params.get("page") === "1")).toHaveLength(3);
+    expect(openedListRequests(gitlab).filter((r) => r.params.get("page") === "1")).toHaveLength(3);
     expect((await store.listMergeRequests(1)).length).toBeGreaterThanOrEqual(4);
   });
 
@@ -929,7 +1037,7 @@ describe("syncMergeRequests", () => {
     await engine.syncMergeRequests([{ id: 1 }]);
 
     expect((await store.listMergeRequests(1)).map((m) => m.iid)).toEqual([1, 2, 3, 4, 5, 6]);
-    expect(gitlab.mergeRequestListRequests().filter((r) => r.params.get("page") === "1")).toHaveLength(2);
+    expect(openedListRequests(gitlab).filter((r) => r.params.get("page") === "1")).toHaveLength(2);
     expect(console.warn).not.toHaveBeenCalled();
   });
 
@@ -947,7 +1055,7 @@ describe("syncMergeRequests", () => {
     await engine.syncMergeRequests([{ id: 1 }]);
 
     expect((await store.listMergeRequests(1)).map((m) => m.iid)).toEqual([1, 2, 3]);
-    expect(gitlab.mergeRequestListRequests().filter((r) => r.params.get("page") === "1")).toHaveLength(3);
+    expect(openedListRequests(gitlab).filter((r) => r.params.get("page") === "1")).toHaveLength(3);
     expect(console.warn).toHaveBeenCalledTimes(1);
 
     gitlab.override = null;

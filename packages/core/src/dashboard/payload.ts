@@ -364,6 +364,9 @@ function toMergeRequestItems(mergeRequests: readonly RawMergeRequest[]): MergeRe
       reviewers: m.reviewers,
       created_at: m.created_at,
       updated_at: m.updated_at,
+      state: m.state,
+      merged_at: m.merged_at,
+      closed_at: m.closed_at,
       issue_ids: m.issue_ids,
     }))
     .sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at) || b.id - a.id);

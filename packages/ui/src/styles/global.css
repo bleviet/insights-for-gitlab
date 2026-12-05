@@ -6019,8 +6019,27 @@ button.reaction-pill[aria-disabled="true"] {
 }
 
 .issue-mr-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
   color: var(--text);
   text-decoration: none;
+}
+
+.issue-mr-link svg {
+  flex: none;
+}
+
+.issue-mr-link.is-open {
+  color: var(--mr-open);
+}
+
+.issue-mr-link.is-merged {
+  color: var(--mr-merged);
+}
+
+.issue-mr-link.is-closed {
+  color: var(--mr-closed);
 }
 
 a.issue-mr-link:hover,

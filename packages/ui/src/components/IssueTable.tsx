@@ -8,13 +8,24 @@ import {
   type SortingState,
   useReactTable,
 } from "@tanstack/react-table";
-import { ArrowDown, ArrowUp, ArrowUpDown, Check, ListTree } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowUp,
+  ArrowUpDown,
+  Check,
+  GitMerge,
+  GitPullRequest,
+  GitPullRequestClosed,
+  GitPullRequestDraft,
+  ListTree,
+} from "lucide-react";
 import { sortIssuesDefault, sortIssuesHierarchy, type HierarchyRow } from "../lib/board";
 import { httpUrl, isPlainLeftClick } from "../lib/clicks";
 import { getPriorityColor, hexWithAlpha } from "../lib/colors";
 import { assigneeName } from "../lib/facets";
 import { matchesQuery, type JumpMarks } from "../lib/jump";
-import { mergeRequestTitle } from "../lib/mergeRequests";
+import { dayLabel } from "../lib/listTable";
+import { mergeRequestStatus, mergeRequestTitle, sortForIssueCell, type MergeRequestStatus } from "../lib/mergeRequests";
 import type { Reminder } from "../lib/reminders";
 import { DEFAULT_LAYOUT, type ColumnId, type TableLayout } from "../lib/tableColumns";
 import type { IssueFacets, IssueItem, LabelStyle, MergeRequestItem, ThemeMode } from "../lib/types";
@@ -150,15 +161,41 @@ function LabelPills({
   );
 }
 
-/** The first merge requests of an issue as !iid links to GitLab, then "+n"; only the title link opens the drawer. */
+const MERGE_REQUEST_ICONS: Record<MergeRequestStatus, typeof GitPullRequest> = {
+  open: GitPullRequest,
+  draft: GitPullRequestDraft,
+  merged: GitMerge,
+  closed: GitPullRequestClosed,
+};
+
+/** "Merged Jan 3, 2026 · title": the state word, the date of a merged or closed one, then the title. */
+function mergeRequestTooltip(mr: MergeRequestItem, status: MergeRequestStatus): string {
+  const word = status === "open" ? "Open" : status === "draft" ? "Draft" : status === "merged" ? "Merged" : "Closed";
+  const at = status === "merged" ? mr.merged_at : status === "closed" ? mr.closed_at : null;
+  return `${at ? `${word} ${dayLabel(at)}` : word} · ${mergeRequestTitle(mr)}`;
+}
+
+/**
+ * The first merge requests of an issue (open ones first, then merged, then closed) as a state icon and an !iid
+ * link to GitLab, then "+n"; only the title link opens the drawer.
+ */
 function MergeRequestLinks({ mergeRequests }: { mergeRequests: readonly MergeRequestItem[] }) {
   if (mergeRequests.length === 0) return EMPTY_CELL;
   return (
     <span className="issue-mr-links">
-      {mergeRequests.slice(0, MERGE_REQUESTS_SHOWN).map((mr) => {
+      {sortForIssueCell(mergeRequests).slice(0, MERGE_REQUESTS_SHOWN).map((mr) => {
         const href = httpUrl(mr.web_url);
-        const className = `issue-mr-link${mr.draft ? " is-draft" : ""}`;
-        const label = `!${mr.iid}${mr.draft ? " (draft)" : ""}`;
+        const status = mergeRequestStatus(mr);
+        const Icon = MERGE_REQUEST_ICONS[status];
+        const className = `issue-mr-link is-${status}`;
+        const label = `!${mr.iid}${status === "open" ? "" : ` (${status})`}`;
+        const title = mergeRequestTooltip(mr, status);
+        const content = (
+          <>
+            <Icon size={12} aria-hidden="true" />
+            !{mr.iid}
+          </>
+        );
         return href ? (
           <a
             key={mr.id}
@@ -166,14 +203,14 @@ function MergeRequestLinks({ mergeRequests }: { mergeRequests: readonly MergeReq
             href={href}
             target="_blank"
             rel="noopener noreferrer"
-            title={mergeRequestTitle(mr)}
+            title={title}
             aria-label={label}
           >
-            !{mr.iid}
+            {content}
           </a>
         ) : (
-          <span key={mr.id} className={className} title={mergeRequestTitle(mr)} aria-label={label}>
-            !{mr.iid}
+          <span key={mr.id} className={className} title={title} aria-label={label}>
+            {content}
           </span>
         );
       })}

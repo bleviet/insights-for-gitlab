@@ -411,6 +411,10 @@ function usernames(raw: JsonObject, key: string): string[] {
 /** Maps one REST merge request of a project list; its links to issues are read separately. */
 function parseRestMergeRequest(raw: JsonObject): RawMergeRequest {
   const references = isObject(raw.references) ? raw.references : {};
+  const state = raw.state === "locked" ? "opened" : raw.state;
+  if (state !== "opened" && state !== "merged" && state !== "closed") {
+    throw new Error("state: expected opened, merged, closed or locked");
+  }
   return {
     id: requireInt(raw, "id"),
     iid: requireInt(raw, "iid"),
@@ -424,6 +428,9 @@ function parseRestMergeRequest(raw: JsonObject): RawMergeRequest {
     web_url: optString(raw, "web_url"),
     created_at: toUtcIso(raw.created_at, "created_at"),
     updated_at: toUtcIso(raw.updated_at, "updated_at"),
+    state,
+    merged_at: optUtcIso(raw.merged_at, "merged_at"),
+    closed_at: optUtcIso(raw.closed_at, "closed_at"),
     issue_ids: [],
     issues_updated_at: null,
   };
@@ -731,15 +738,28 @@ export class GitLabClient {
   }
 
   /**
-   * Yields the open merge requests of a project, newest update first, one page at a
-   * time so that a caller can stop after the first. `total` is the count GitLab
-   * reports with the page, null when it omits it. Rows that fail validation are skipped.
+   * Yields the merge requests of a project in the given `state` (open ones by default),
+   * newest update first, one page at a time so that a caller can stop after the first.
+   * `updatedAfter` (an ISO timestamp) leaves out those not updated since. `total` is the
+   * count GitLab reports with the page, null when it omits it. Rows that fail validation
+   * are skipped.
    */
-  async *listMergeRequestPages(projectId: number): AsyncGenerator<{ items: RawMergeRequest[]; total: number | null }> {
+  async *listMergeRequestPages(
+    projectId: number,
+    state: RawMergeRequest["state"] = "opened",
+    updatedAfter?: string,
+  ): AsyncGenerator<{ items: RawMergeRequest[]; total: number | null }> {
     let page = "1";
     while (page) {
       const response = await this.request("GET", `/api/v4/projects/${projectId}/merge_requests`, {
-        params: { state: "opened", order_by: "updated_at", sort: "desc", per_page: PER_PAGE, page },
+        params: {
+          state,
+          ...(updatedAfter === undefined ? {} : { updated_after: updatedAfter }),
+          order_by: "updated_at",
+          sort: "desc",
+          per_page: PER_PAGE,
+          page,
+        },
       });
       const items = parseValid(await jsonList(response), "merge request", parseRestMergeRequest);
       yield { items, total: totalCount(response) };

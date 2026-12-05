@@ -101,6 +101,7 @@ describe("issue toolbar rows", () => {
     if (!controls || !status) return;
 
     expect(within(controls).getByRole("group", { name: "Issue state" })).toBeInTheDocument();
+    expect(within(controls).queryByRole("group", { name: "List" })).toBeNull();
     expect(within(controls).getByRole("combobox")).toBeInTheDocument();
     expect(within(controls).getByRole("group", { name: "Issue display mode" })).toBeInTheDocument();
     expect(within(controls).queryByTitle("Remove filter")).toBeNull();

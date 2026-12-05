@@ -66,6 +66,8 @@ const payload = {
     mergeRequest(10, { author: "me", issue_ids: [1] }),
     mergeRequest(11, { author: "ann", reviewers: ["bob"] }),
     mergeRequest(12, { author: "ann", assignees: ["me"] }),
+    mergeRequest(13, { author: "me", state: "merged" }),
+    mergeRequest(14, { author: "me", state: "closed" }),
   ],
   filter_options: { teams: ["Core"], contexts: [], milestones: ["v1"], min_date: "2026-01-01", max_date: "2026-01-31" },
   label_styles: {},
@@ -82,6 +84,7 @@ const knownUser = () => waitFor(() => expect(account()).toHaveAttribute("aria-la
 const mineIssues = () => screen.queryByRole("button", { name: /Assignee: me/ });
 const pressM = () => act(() => void dispatchCommand("list.mine"));
 const goTodos = () => act(() => void dispatchCommand("view.todos"));
+const goMergeRequests = () => act(() => void dispatchCommand("view.mergeRequests"));
 /** An item of the account menu; the menu is opened first when it is closed. */
 const pick = (name: string) => {
   if (!screen.queryByRole("menu")) fireEvent.click(account());
@@ -91,7 +94,9 @@ const pick = (name: string) => {
 async function show(search = "") {
   window.history.replaceState(null, "", `/${search}`);
   render(<App />);
-  await screen.findByRole("group", { name: "List" });
+  // The issue list has no switch; the other lists have one.
+  if (search.includes("list=")) await screen.findByRole("group", { name: "List" });
+  else await waitFor(() => expect(screen.queryByText("Loading analytics dataset...")).toBeNull());
 }
 
 beforeEach(() => {
@@ -112,15 +117,12 @@ afterEach(() => {
 });
 
 describe("the switch between the lists", () => {
-  it("is first in the toolbar of the issues, with Issues pressed and no list in the URL", async () => {
+  it("is not on the issue list, which has no switch and no list in the URL", async () => {
     setGitLabToken("glpat-a");
     await show();
 
-    expect(screen.getAllByRole("button", { name: /^(Issues|Merge requests|To-dos)$/ }).map((b) => b.textContent)).toEqual([
-      "Issues",
-      "Merge requests",
-    ]);
-    expect(switchButton("Issues")).toHaveAttribute("aria-pressed", "true");
+    expect(screen.queryByRole("group", { name: "List" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^(Merge requests|My merge requests)$/ })).toBeNull();
     expect(screen.getByRole("region", { name: "Issues" })).toBeInTheDocument();
     expect(window.location.search).toBe("");
   });
@@ -129,19 +131,34 @@ describe("the switch between the lists", () => {
     setGitLabToken("glpat-a");
     await show();
 
-    fireEvent.click(switchButton("Merge requests"));
-    expect(await screen.findByRole("region", { name: "Merge requests" })).toBeInTheDocument();
+    goMergeRequests();
+    expect(await screen.findByRole("region", { name: "My merge requests" })).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "Issues" })).toBeNull();
-    expect(screen.getAllByRole("row")).toHaveLength(4);
+    expect(within(screen.getByRole("group", { name: "List" })).getAllByRole("button").map((b) => b.textContent)).toEqual([
+      "Issues",
+      "My merge requests",
+    ]);
+    expect(switchButton("My merge requests")).toHaveAttribute("aria-pressed", "true");
+    await waitFor(() => expect(screen.getAllByRole("row")).toHaveLength(3));
     await waitFor(() => expect(window.location.search).toBe("?list=merge-requests"));
     expect(fetchTodos).not.toHaveBeenCalled();
 
     goTodos();
     expect(await screen.findByText("Todo 1")).toBeInTheDocument();
     expect(fetchTodos).toHaveBeenCalledTimes(1);
+    expect(switchButton("My to-dos")).toHaveAttribute("aria-pressed", "true");
     await waitFor(() => expect(window.location.search).toBe("?list=todos"));
-    expect(screen.queryByRole("region", { name: "Merge requests" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "My merge requests" })).toBeNull();
 
+    fireEvent.click(switchButton("Issues"));
+    expect(await screen.findByRole("region", { name: "Issues" })).toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "List" })).toBeNull();
+    await waitFor(() => expect(window.location.search).toBe(""));
+  });
+
+  it("goes back to the issues from My merge requests with the Issues segment", async () => {
+    setGitLabToken("glpat-a");
+    await show("?list=merge-requests");
     fireEvent.click(switchButton("Issues"));
     expect(await screen.findByRole("region", { name: "Issues" })).toBeInTheDocument();
     await waitFor(() => expect(window.location.search).toBe(""));
@@ -149,8 +166,8 @@ describe("the switch between the lists", () => {
 
   it("opens on the list the URL names, and on the back button", async () => {
     await show("?list=merge-requests");
-    expect(switchButton("Merge requests")).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByRole("region", { name: "Merge requests" })).toBeInTheDocument();
+    expect(switchButton("My merge requests")).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("region", { name: "My merge requests" })).toBeInTheDocument();
 
     window.history.replaceState(null, "", "/");
     act(() => {
@@ -160,13 +177,15 @@ describe("the switch between the lists", () => {
   });
 
   it("keeps the filters of the merge requests when switching away and back", async () => {
+    setGitLabToken("glpat-a");
     await show("?list=merge-requests");
-    fireEvent.change(screen.getByRole("searchbox", { name: "Search merge requests" }), { target: { value: "bob" } });
+    await screen.findByRole("table");
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search merge requests" }), { target: { value: "ann" } });
     expect(screen.getByText("1 merge request")).toBeInTheDocument();
 
     fireEvent.click(switchButton("Issues"));
-    fireEvent.click(switchButton("Merge requests"));
-    expect(screen.getByRole("searchbox", { name: "Search merge requests" })).toHaveValue("bob");
+    goMergeRequests();
+    expect(screen.getByRole("searchbox", { name: "Search merge requests" })).toHaveValue("ann");
     expect(screen.getByText("1 merge request")).toBeInTheDocument();
   });
 
@@ -174,13 +193,13 @@ describe("the switch between the lists", () => {
     await show("?list=todos");
     fireEvent.click(screen.getByRole("button", { name: "chart: Review" }));
     expect(await screen.findByRole("region", { name: "Issues" })).toBeInTheDocument();
-    expect(switchButton("Issues")).toHaveAttribute("aria-pressed", "true");
+    expect(screen.queryByRole("group", { name: "List" })).toBeNull();
     expect(screen.getByRole("button", { name: /Stage: Review/ })).toBeInTheDocument();
 
-    fireEvent.click(switchButton("Merge requests"));
+    goMergeRequests();
     fireEvent.click(screen.getByRole("button", { name: "chart: milestone" }));
     expect(await screen.findByText("No issues match the current filters.")).toBeInTheDocument();
-    expect(switchButton("Issues")).toHaveAttribute("aria-pressed", "true");
+    expect(screen.queryByRole("group", { name: "List" })).toBeNull();
   });
 
   it.each(["view.table", "view.board"] as const)("goes back to the issues on the %s command", async (command) => {
@@ -194,10 +213,11 @@ describe("the switch between the lists", () => {
   it("is still reachable while the scope matches no issue, and the merge requests say so", async () => {
     await show("?g_preset=custom&g_start=2030-01-01&g_end=2030-02-01");
     expect(await screen.findByText("No issues match the current filters.")).toBeInTheDocument();
-    expect(switchButton("Issues")).toHaveAttribute("aria-pressed", "true");
+    expect(screen.queryByRole("group", { name: "List" })).toBeNull();
+    expect(document.querySelector(".list-empty-controls")).toBeNull();
 
-    fireEvent.click(switchButton("Merge requests"));
-    expect(await screen.findByRole("region", { name: "Merge requests" })).toBeInTheDocument();
+    goMergeRequests();
+    expect(await screen.findByRole("region", { name: "My merge requests" })).toBeInTheDocument();
     expect(screen.getByRole("note")).toHaveTextContent("The scope and the charts do not filter this list.");
 
     goTodos();
@@ -207,14 +227,16 @@ describe("the switch between the lists", () => {
   });
 
   it("is reachable when the dashboard has no issue at all", async () => {
+    setGitLabToken("glpat-a");
     fetchDashboard.mockResolvedValue({ ...payload, issues: [] });
     await show("?list=merge-requests");
-    expect(screen.getByRole("region", { name: "Merge requests" })).toBeInTheDocument();
-    expect(screen.getAllByRole("row")).toHaveLength(4);
+    expect(screen.getByRole("region", { name: "My merge requests" })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getAllByRole("row")).toHaveLength(3));
 
     fireEvent.click(switchButton("Issues"));
     expect(await screen.findByText(/No analytics data available yet/)).toBeInTheDocument();
-    expect(switchButton("Issues")).toHaveAttribute("aria-pressed", "true");
+    expect(screen.queryByRole("group", { name: "List" })).toBeNull();
+    expect(document.querySelector(".list-empty-controls")).toBeNull();
     goTodos();
     expect(await screen.findByText("Todo 1")).toBeInTheDocument();
   });
@@ -246,7 +268,7 @@ describe("the account menu", () => {
     expect(screen.getByText("@me")).toBeInTheDocument();
     expect(within(menu).getAllByRole("menuitem").map((item) => item.textContent)).toEqual([
       "My issues",
-      "My merge requests",
+      "My merge requestsg m",
       "My to-dosg d",
       "Update access token",
       "Disconnect GitLab account",
@@ -287,49 +309,74 @@ describe("the account menu", () => {
     expect(screen.getByText("1–1 of 1")).toBeInTheDocument();
   });
 
-  it("shows the merge requests of the user from My merge requests, with a chip that removes it", async () => {
+  it("shows only the open merge requests of the user from My merge requests", async () => {
     setGitLabToken("glpat-a");
     await show();
     await knownUser();
 
     pick("My merge requests");
-    expect(await screen.findByRole("region", { name: "Merge requests" })).toBeInTheDocument();
+    expect(await screen.findByRole("region", { name: "My merge requests" })).toBeInTheDocument();
     expect(screen.getByText("2 merge requests")).toBeInTheDocument();
-    const chip = screen.getByRole("button", { name: "Mine: @me" });
-    pick("My merge requests");
-    expect(screen.getByText("2 merge requests")).toBeInTheDocument();
-
-    fireEvent.click(chip);
-    expect(screen.queryByRole("button", { name: "Mine: @me" })).toBeNull();
-    expect(screen.getByText("3 merge requests")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Mine/ })).toBeNull();
+    await waitFor(() => expect(window.location.search).toBe("?list=merge-requests"));
+    // Merged and closed ones of the user and the open one of others are not in the list.
+    expect(screen.getAllByRole("row")).toHaveLength(3);
+    expect(screen.queryByText("Merge request 11")).toBeNull();
+    expect(screen.queryByText("Merge request 13")).toBeNull();
+    expect(screen.queryByText("Merge request 14")).toBeNull();
   });
 
-  it("is cleared by Clear all in the merge requests", async () => {
-    setGitLabToken("glpat-a");
+  it("shows the connect prompt in My merge requests without an identity, and the list once connected", async () => {
     await show("?list=merge-requests");
-    await knownUser();
-    pick("My merge requests");
-    expect(screen.getByRole("button", { name: "Mine: @me" })).toBeInTheDocument();
+    expect(screen.getByText("Connect your GitLab account to see your merge requests.")).toBeInTheDocument();
+    expect(screen.queryByRole("table")).toBeNull();
 
-    fireEvent.click(screen.getByRole("button", { name: "Clear all" }));
-    expect(screen.queryByRole("button", { name: "Mine: @me" })).toBeNull();
-    expect(screen.getByText("3 merge requests")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Connect GitLab account"), { target: { value: "glpat-new" } });
+    fireEvent.click(screen.getByRole("button", { name: "Connect" }));
+    expect(await screen.findByRole("table")).toBeInTheDocument();
+    expect(screen.getByText("2 merge requests")).toBeInTheDocument();
   });
 
-  it("shows the to-dos from My to-dos, with a To-dos segment only while that list is shown", async () => {
+  it("shows no connect prompt while the identity of a stored token is read", async () => {
+    setGitLabToken("glpat-a");
+    const answer = deferred<GitLabUser>();
+    fetchMe.mockReturnValue(answer.promise);
+    await show("?list=merge-requests");
+    expect(screen.getByText("Loading your merge requests...")).toBeInTheDocument();
+    expect(screen.queryByText(/Connect your GitLab account/)).toBeNull();
+
+    await act(async () => answer.resolve(me));
+    expect(await screen.findByRole("table")).toBeInTheDocument();
+  });
+
+  it("ends in the connect prompt, without search or pager, when the identity of a stored token cannot be read", async () => {
+    setGitLabToken("glpat-a");
+    const answer = deferred<GitLabUser>();
+    fetchMe.mockReturnValue(answer.promise);
+    await show("?list=merge-requests");
+    expect(screen.getByText("Loading your merge requests...")).toBeInTheDocument();
+
+    await act(async () => answer.reject(new ApiError("GitLab rejected the access token.", 401)));
+    expect(await screen.findByText("Connect your GitLab account to see your merge requests.")).toBeInTheDocument();
+    expect(screen.queryByText("Loading your merge requests...")).toBeNull();
+    expect(screen.queryByRole("searchbox", { name: "Search merge requests" })).toBeNull();
+    expect(screen.queryByText("0 of 0")).toBeNull();
+  });
+
+  it("shows the to-dos from My to-dos, with the switch only on the lists of the user's own items", async () => {
     setGitLabToken("glpat-a");
     await show();
     await knownUser();
-    expect(within(screen.getByRole("group", { name: "List" })).queryByRole("button", { name: "To-dos" })).toBeNull();
+    expect(screen.queryByRole("group", { name: "List" })).toBeNull();
 
     pick("My to-dos");
     expect(await screen.findByText("Todo 1")).toBeInTheDocument();
-    expect(switchButton("To-dos")).toHaveAttribute("aria-pressed", "true");
+    expect(switchButton("My to-dos")).toHaveAttribute("aria-pressed", "true");
     await waitFor(() => expect(window.location.search).toBe("?list=todos"));
 
-    fireEvent.click(switchButton("Merge requests"));
-    expect(await screen.findByRole("region", { name: "Merge requests" })).toBeInTheDocument();
-    expect(within(screen.getByRole("group", { name: "List" })).queryByRole("button", { name: "To-dos" })).toBeNull();
+    goMergeRequests();
+    expect(await screen.findByRole("region", { name: "My merge requests" })).toBeInTheDocument();
+    expect(within(screen.getByRole("group", { name: "List" })).queryByRole("button", { name: "My to-dos" })).toBeNull();
   });
 
   it("moves with the arrow keys, wraps, and closes with Escape, returning the focus to the button", async () => {
@@ -468,16 +515,15 @@ describe("Mine", () => {
     expect(window.location.search).toContain("f_assignee=me");
   });
 
-  it("filters the merge requests by author, assignee or reviewer with M", async () => {
+  it("is not offered in the merge requests, which are all the user's", async () => {
     setGitLabToken("glpat-a");
     await show("?list=merge-requests");
     await knownUser();
-
+    await screen.findByRole("table");
     pressM();
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(screen.queryByRole("dialog", { name: "GitLab account" })).toBeNull();
     expect(screen.getByText("2 merge requests")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Mine: @me" })).toBeInTheDocument();
-    pressM();
-    expect(screen.getByText("3 merge requests")).toBeInTheDocument();
   });
 
   it("is not offered in the to-do list, which is all the user's", async () => {
@@ -594,7 +640,7 @@ describe("Mine", () => {
     it("closes when the focus moves to another element outside it", async () => {
       const input = await open();
       act(() => input.focus());
-      act(() => switchButton("Issues").focus());
+      act(() => screen.getByRole("button", { name: "chart: Review" }).focus());
       expect(dialog()).toBeNull();
     });
 
@@ -605,18 +651,6 @@ describe("Mine", () => {
       await waitFor(() => expect(mineIssues()).not.toBeNull());
       expect(dialog()).toBeNull();
       expect(screen.queryByRole("menu")).toBeNull();
-    });
-
-    it("applies Mine at once when it connects, in the merge requests", async () => {
-      window.history.replaceState(null, "", "/?list=merge-requests");
-      render(<App />);
-      await screen.findByRole("region", { name: "Merge requests" });
-      pressM();
-      fireEvent.change(screen.getByLabelText("Connect GitLab account"), { target: { value: "glpat-new" } });
-      fireEvent.click(screen.getByRole("button", { name: "Connect" }));
-
-      await waitFor(() => expect(screen.getByRole("button", { name: "Mine: @me" })).toBeInTheDocument());
-      expect(screen.getByText("2 merge requests")).toBeInTheDocument();
     });
 
     it("puts the focus back on the account button after connecting", async () => {
@@ -639,7 +673,7 @@ describe("Mine", () => {
     it("keeps Mine on when the filter already names the user", async () => {
       window.history.replaceState(null, "", "/?f_assignee=me");
       render(<App />);
-      await screen.findByRole("group", { name: "List" });
+      await screen.findByRole("region", { name: "Issues" });
       expect(mineIssues()).not.toBeNull();
       pressM();
       fireEvent.change(screen.getByLabelText("Connect GitLab account"), { target: { value: "glpat-new" } });

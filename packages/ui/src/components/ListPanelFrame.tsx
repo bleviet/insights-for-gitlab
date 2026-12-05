@@ -50,9 +50,10 @@ interface ListPanelFrameProps {
   controls: ReactNode;
   /** The count of rows, and what narrows them; on the left of the pager row. */
   summary: ReactNode;
-  /** The search and the selects, on the right of the controls row. */
-  filters: ReactNode;
-  paging: Paging;
+  /** The search, on the right of the controls row. */
+  filters?: ReactNode;
+  /** Left out while the list cannot be shown (the connect prompt): no pager then. */
+  paging?: Paging;
   /** A short muted line under the toolbar. */
   note?: ReactNode;
   bodyRef?: Ref<HTMLDivElement>;
@@ -76,33 +77,35 @@ export function ListPanelFrame({ label, controls, summary, filters, paging, note
         </div>
         <div className="issue-toolbar-row issue-toolbar-row--status">
           <div className="analytics-bar-left">{summary}</div>
-          <div className="issue-pager">
-            <span className="issue-count-caption">
-              {paging.total === 0 ? "0 of 0" : `${paging.start + 1}–${paging.stop} of ${paging.total.toLocaleString()}`}
-            </span>
-            {paging.pages > 1 && (
-              <div className="list-pager-buttons">
-                <button
-                  type="button"
-                  className="pager-btn"
-                  aria-label="Previous page"
-                  disabled={paging.page === 0}
-                  onClick={() => paging.setPage(paging.page - 1)}
-                >
-                  <ChevronLeft size={14} />
-                </button>
-                <button
-                  type="button"
-                  className="pager-btn"
-                  aria-label="Next page"
-                  disabled={paging.page >= paging.pages - 1}
-                  onClick={() => paging.setPage(paging.page + 1)}
-                >
-                  <ChevronRight size={14} />
-                </button>
-              </div>
-            )}
-          </div>
+          {paging && (
+            <div className="issue-pager">
+              <span className="issue-count-caption">
+                {paging.total === 0 ? "0 of 0" : `${paging.start + 1}–${paging.stop} of ${paging.total.toLocaleString()}`}
+              </span>
+              {paging.pages > 1 && (
+                <div className="list-pager-buttons">
+                  <button
+                    type="button"
+                    className="pager-btn"
+                    aria-label="Previous page"
+                    disabled={paging.page === 0}
+                    onClick={() => paging.setPage(paging.page - 1)}
+                  >
+                    <ChevronLeft size={14} />
+                  </button>
+                  <button
+                    type="button"
+                    className="pager-btn"
+                    aria-label="Next page"
+                    disabled={paging.page >= paging.pages - 1}
+                    onClick={() => paging.setPage(paging.page + 1)}
+                  >
+                    <ChevronRight size={14} />
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
         </div>
         {note}
       </div>

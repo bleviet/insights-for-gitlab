@@ -6,10 +6,13 @@ import {
   filterMergeRequests,
   isMine,
   mergeRequestProject,
+  mergeRequestStatus,
   mergeRequestTitle,
   mergeRequestsByIssue,
   nextSort,
   NO_MERGE_REQUEST_FILTERS,
+  openMergeRequests,
+  sortForIssueCell,
   sortMergeRequests,
   type MergeRequestFilters,
   type MergeRequestSort,
@@ -29,11 +32,14 @@ const mr = (id: number, extra: Partial<MergeRequestItem> = {}): MergeRequestItem
   reviewers: [],
   created_at: "2026-01-01T00:00:00Z",
   updated_at: "2026-01-01T00:00:00Z",
+  state: "opened",
+  merged_at: null,
+  closed_at: null,
   issue_ids: [],
   ...extra,
 });
 
-const filter = (items: MergeRequestItem[], patch: Partial<MergeRequestFilters>, me: string | null = null) =>
+const filter = (items: MergeRequestItem[], patch: Partial<MergeRequestFilters>, me: string) =>
   filterMergeRequests(items, { ...NO_MERGE_REQUEST_FILTERS, ...patch }, me).map((item) => item.id);
 
 describe("mergeRequestProject", () => {
@@ -62,22 +68,22 @@ describe("filterMergeRequests", () => {
     mr(3, { author: null, reviewers: ["ann", "cy"] }),
   ];
 
-  it("keeps everything and the order without filters", () => {
-    expect(filter(items, {})).toEqual([1, 2, 3]);
+  it("keeps the user's merge requests in order without a search", () => {
+    expect(filter(items, {}, "cy")).toEqual([2, 3]);
   });
 
   it("searches title, reference and people; every word must match", () => {
-    expect(filter(items, { query: "login" })).toEqual([1]);
-    expect(filter(items, { query: "g/q!2" })).toEqual([2]);
-    expect(filter(items, { query: "cy" })).toEqual([2, 3]);
-    expect(filter(items, { query: "cy ann" })).toEqual([3]);
-    expect(filter(items, { query: "   " })).toEqual([1, 2, 3]);
+    expect(filter(items, { query: "login" }, "bob")).toEqual([1]);
+    expect(filter(items, { query: "g/q!2" }, "bob")).toEqual([2]);
+    expect(filter(items, { query: "cy" }, "bob")).toEqual([2]);
+    expect(filter(items, { query: "cy ann" }, "cy")).toEqual([3]);
+    expect(filter(items, { query: "   " }, "bob")).toEqual([1, 2]);
   });
 
-  it("Mine means author, assignee or reviewer, ignoring case, and waits for a known user", () => {
-    expect(filter(items, { mine: true }, "CY")).toEqual([2, 3]);
-    expect(filter(items, { mine: true }, "bob")).toEqual([1, 2]);
-    expect(filter(items, { mine: true }, null)).toEqual([1, 2, 3]);
+  it("always narrows to author, assignee or reviewer, ignoring case", () => {
+    expect(filter(items, {}, "CY")).toEqual([2, 3]);
+    expect(filter(items, {}, "bob")).toEqual([1, 2]);
+    expect(filter(items, {}, "nobody")).toEqual([]);
     expect(isMine(items[2] as MergeRequestItem, "ann")).toBe(true);
     expect(isMine(items[2] as MergeRequestItem, "bob")).toBe(false);
   });
@@ -156,5 +162,58 @@ describe("styles of the lists", () => {
     const own = css.slice(css.indexOf("/* Merge request and to-do lists of the main area"));
     expect(own.length).toBeGreaterThan(500);
     expect(own).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(/);
+  });
+});
+
+describe("merge request state tokens", () => {
+  it("are defined in every theme block of tokens.css", () => {
+    const css = readFileSync(join(__dirname, "../../styles/tokens.css"), "utf8");
+    const blocks = css.split("}").filter((block) => /--node-purple:/.test(block));
+    expect(blocks).toHaveLength(14);
+    for (const block of blocks) {
+      for (const token of ["--mr-open", "--mr-merged", "--mr-closed"]) expect(block).toContain(`${token}: #`);
+    }
+  });
+});
+
+describe("openMergeRequests", () => {
+  it("keeps the open ones in order and leaves out the merged and closed ones", () => {
+    const rows = [mr(1), mr(2, { state: "merged", merged_at: "2026-01-02T00:00:00Z" }), mr(3, { state: "closed" }), mr(4)];
+    expect(openMergeRequests(rows).map((row) => row.id)).toEqual([1, 4]);
+  });
+
+  it("keeps a row without a state, from a server that synced only open merge requests", () => {
+    const { state: _state, ...old } = mr(5);
+    expect(openMergeRequests([old as MergeRequestItem]).map((row) => row.id)).toEqual([5]);
+  });
+});
+
+describe("mergeRequestStatus", () => {
+  it("tells open, draft, merged and closed apart", () => {
+    expect(mergeRequestStatus(mr(1))).toBe("open");
+    expect(mergeRequestStatus(mr(1, { draft: true }))).toBe("draft");
+    expect(mergeRequestStatus(mr(1, { state: "merged" }))).toBe("merged");
+    expect(mergeRequestStatus(mr(1, { state: "closed" }))).toBe("closed");
+  });
+
+  it("counts a missing state as open", () => {
+    const { state: _state, ...old } = mr(1);
+    expect(mergeRequestStatus(old as MergeRequestItem)).toBe("open");
+    expect(mergeRequestStatus({ ...old, draft: true } as MergeRequestItem)).toBe("draft");
+  });
+});
+
+describe("sortForIssueCell", () => {
+  it("puts open and draft first, then merged, then closed, newest update first in each group", () => {
+    const rows = [
+      mr(1, { state: "closed", updated_at: "2026-05-01T00:00:00Z" }),
+      mr(2, { state: "merged", updated_at: "2026-02-01T00:00:00Z" }),
+      mr(3, { updated_at: "2026-01-01T00:00:00Z" }),
+      mr(4, { state: "merged", updated_at: "2026-03-01T00:00:00Z" }),
+      mr(5, { draft: true, updated_at: "2026-01-05T00:00:00Z" }),
+      mr(6, { state: "closed", updated_at: "2026-06-01T00:00:00Z" }),
+    ];
+    expect(sortForIssueCell(rows).map((row) => row.id)).toEqual([5, 3, 4, 2, 6, 1]);
+    expect(rows.map((row) => row.id)).toEqual([1, 2, 3, 4, 5, 6]);
   });
 });

@@ -46,9 +46,10 @@ in a standup](run-a-standup.md).
 
 ## Go through the merge requests and the to-dos
 
-`g m` shows the merge requests, `g d` the to-dos and `g i` the issues, as the
-switch at the start of the toolbar does. From the drawer or a chart panel they
-also move the keys to the list. Both new lists have the same cursor and the
+`g m` shows My merge requests, `g d` My to-dos and `g i` the issues, as the
+account menu and the switch at the start of their toolbars do (the issue list
+has no switch). From the drawer or a chart panel they
+also move the keys to the list. Both lists have the same cursor and the
 same keys as the issue list:
 
 - `j` and `k` (or the arrows), `gg` and `G`, `Ctrl+d` and `Ctrl+u` (or `PgDn`
@@ -61,10 +62,10 @@ same keys as the issue list:
 - `Enter`, `o` or `Space` open the row like a click on its title: a to-do for
   an issue of the dashboard opens the drawer, anything else opens in GitLab.
   A failure to open it shows as a message at the bottom.
-- `M` turns Mine on or off in the issues (the Assignee filter) and the merge
-  requests (the **Mine** chip). When your user is not known it opens the account
-  menu with the connect form, and applies Mine once you are connected. It does
-  nothing in the to-dos.
+- `M` turns Mine on or off in the issues (the Assignee filter). When your user
+  is not known it opens the account menu with the connect form, and applies
+  Mine once you are connected. It does nothing in My merge requests and My
+  to-dos, which always show your own.
 - `D` marks the to-do under the cursor as done, and moves the cursor to the
   next row (else the previous one). It is a capital letter so that a slow
   `g d` cannot mark a to-do as done, and holding it down marks only one. Without
@@ -130,11 +131,11 @@ Press `Ctrl+l` to move the keys into the drawer. There:
 | Keys | Action |
 |---|---|
 | `/`, `@`, `~`, `%` | Focus the search box of the list (`/` in every list), or start the issue search with an assignee, label or milestone |
-| `x` `X` | Remove the last filter chip; remove all filter chips. In the merge requests `x` removes Mine, then the search text; in the to-dos both clear the search |
+| `x` `X` | Remove the last filter chip; remove all filter chips. In My merge requests and My to-dos both clear the search |
 | `S` | Show open, closed or all issues (cycles) |
 | `c` | New issue |
 | `b` | Remind me about the issue: opens the reminder dialog for the cursor issue (the issue the drawer shows, with the keys in the drawer pane) |
 | `gt` `gb` `gc` | Table view, board view, charts on or off |
-| `gi` `gm` `gd` | Show the issues, the merge requests or the to-dos |
+| `gi` `gm` `gd` | Show the issues, My merge requests or My to-dos |
 | `M` `D` | Mine on or off (the account menu when the user is not known); mark the to-do under the cursor as done (to-dos only) |
 | `v` `V` `R` `u` | Mark the issue as covered; cycle the covered filter; reset today's marks; undo the reset |

@@ -108,7 +108,7 @@ export interface ProcessingError {
   message: string;
 }
 
-/** An open merge request, newest update first in `DashboardPayload.merge_requests`. */
+/** A merge request, newest update first in `DashboardPayload.merge_requests`. */
 export interface MergeRequestItem {
   id: number;
   iid: number;
@@ -124,6 +124,9 @@ export interface MergeRequestItem {
   reviewers: string[];
   created_at: string;
   updated_at: string;
+  state: "opened" | "merged" | "closed";
+  merged_at: string | null;
+  closed_at: string | null;
   /** Global ids of the issues it relates to; the dashboard may not have all of them. */
   issue_ids: number[];
 }

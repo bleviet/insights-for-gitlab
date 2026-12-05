@@ -601,6 +601,7 @@ export class MockGitLab {
       .map((mr) => {
         const author = this.dataset.users.find((u) => u.username === mr.authorUsername);
         const assignee = this.dataset.users.find((u) => u.username === mr.assigneeUsername);
+        const updatedAt = new Date(this.dataset.anchor - (24 - mr.iid) * 3_600_000).toISOString();
         return {
           id: project.id * 100 + mr.iid,
           iid: mr.iid,
@@ -620,7 +621,9 @@ export class MockGitLab {
           target_branch: mr.targetBranch,
           created_at: new Date(this.dataset.anchor - 100 * 3_600_000).toISOString(),
           // A higher iid is a later update, as the newest-first order of this list says.
-          updated_at: new Date(this.dataset.anchor - (24 - mr.iid) * 3_600_000).toISOString(),
+          updated_at: updatedAt,
+          merged_at: mr.state === "merged" ? updatedAt : null,
+          closed_at: mr.state === "closed" ? updatedAt : null,
         };
       });
     return this.paginate(project, found, req, url);

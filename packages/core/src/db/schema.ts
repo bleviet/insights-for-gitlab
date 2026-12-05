@@ -84,8 +84,9 @@ CREATE TABLE IF NOT EXISTS issue_history (
   events_json TEXT
 );
 
--- Open merge requests only. issues_updated_at is the updated_at the links in issue_ids_json were read
--- for; NULL until they were read, so a changed merge request is told by issues_updated_at <> updated_at.
+-- Open merge requests, plus merged and closed ones updated within the sync window (state tells them
+-- apart). issues_updated_at is the updated_at the links in issue_ids_json were read for; NULL until
+-- they were read, so a changed merge request is told by issues_updated_at <> updated_at.
 CREATE TABLE IF NOT EXISTS merge_requests (
   id INTEGER PRIMARY KEY,
   iid INTEGER NOT NULL,
@@ -100,7 +101,10 @@ CREATE TABLE IF NOT EXISTS merge_requests (
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL,
   issue_ids_json TEXT NOT NULL DEFAULT '[]',
-  issues_updated_at TEXT
+  issues_updated_at TEXT,
+  state TEXT NOT NULL DEFAULT 'opened',
+  merged_at TEXT,
+  closed_at TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_merge_requests_project ON merge_requests(project_id);
 
@@ -163,6 +167,28 @@ async function ensureIssueTextIndex(driver: SqlDriver): Promise<void> {
   });
 }
 
+/** Columns added to `merge_requests` after its first release, with their definitions. */
+const MERGE_REQUEST_ADDED_COLUMNS: readonly (readonly [string, string])[] = [
+  ["state", "TEXT NOT NULL DEFAULT 'opened'"],
+  ["merged_at", "TEXT"],
+  ["closed_at", "TEXT"],
+];
+
+/**
+ * Adds the `merge_requests` columns an older database lacks (`CREATE TABLE IF NOT EXISTS` leaves
+ * an existing table as it was). Rows already stored were open ones, which is the `state` default.
+ */
+async function ensureMergeRequestColumns(driver: SqlDriver): Promise<void> {
+  await driver.transaction(async (tx) => {
+    const present = new Set(
+      (await tx.query<{ name: string }>("PRAGMA table_info(merge_requests)")).map((column) => column.name),
+    );
+    for (const [name, definition] of MERGE_REQUEST_ADDED_COLUMNS) {
+      if (!present.has(name)) await tx.exec(`ALTER TABLE merge_requests ADD COLUMN ${name} ${definition}`);
+    }
+  });
+}
+
 /**
  * Creates the schema idempotently. WAL is requested where the driver or
  * database supports it (in-memory databases and some hosts do not).
@@ -175,6 +201,7 @@ export async function migrate(driver: SqlDriver): Promise<void> {
   }
   await driver.exec("PRAGMA foreign_keys=ON");
   await driver.exec(SCHEMA_SQL);
+  await ensureMergeRequestColumns(driver);
   await ensureIssueTextIndex(driver);
   await driver.run(
     "INSERT OR IGNORE INTO schema_meta (key, value) VALUES ('schema_version', ?)",

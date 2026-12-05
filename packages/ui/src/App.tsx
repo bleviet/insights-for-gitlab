@@ -159,6 +159,8 @@ export function App() {
   const [mrSort, setMrSort] = useState<MergeRequestSort | null>(null);
   // Who the stored token belongs to (from `fetchMe`); null while unknown.
   const [me, setMe] = useState<GitLabUser | null>(null);
+  // The identity is being read; the merge request list waits for it instead of asking to connect.
+  const [meLoading, setMeLoading] = useState(false);
   // Counts the host's profile changes; what was read live with the user's token starts over on a change.
   const [profileKey, setProfileKey] = useState(0);
   const tokenKey = useGitLabTokenKey();
@@ -276,15 +278,22 @@ export function App() {
   // stored token has none; a host may hold one itself. Never `fetchGitLabUser`: it can answer with a shared default account.
   useEffect(() => {
     setMe(null);
-    setMrFilters((filters) => (filters.mine ? { ...filters, mine: false } : filters));
     const token = getGitLabToken();
-    if (IS_DEMO || (!host && !token)) return;
+    if (IS_DEMO || (!host && !token)) {
+      setMeLoading(false);
+      return;
+    }
+    setMeLoading(true);
     let cancelled = false;
     fetchMe().then(
       (user) => {
-        if (!cancelled && getGitLabToken() === token) setMe(user);
+        if (cancelled) return;
+        setMeLoading(false);
+        if (getGitLabToken() === token) setMe(user);
       },
-      () => undefined,
+      () => {
+        if (!cancelled) setMeLoading(false);
+      },
     );
     return () => {
       cancelled = true;
@@ -743,6 +752,7 @@ export function App() {
     [reminders.items, reminders.today],
   );
 
+  // The payload also carries merged and closed merge requests: the issue table shows all of them, the list only the open ones.
   const mergeRequests = payload?.merge_requests ?? NO_MERGE_REQUESTS;
   const mergeRequestsOfIssue = useMemo(() => mergeRequestsByIssue(mergeRequests), [mergeRequests]);
   const scopeActive = useMemo(
@@ -751,29 +761,22 @@ export function App() {
     [facets, globalFilters, defaultStartDate, defaultEndDate],
   );
 
-  const minePressed =
-    me !== null &&
-    (list === "issues" ? facets.assignee?.trim().toLowerCase() === me.username.toLowerCase() : mrFilters.mine);
+  const minePressed = me !== null && facets.assignee?.trim().toLowerCase() === me.username.toLowerCase();
   const handleToggleMine = () => {
     if (!me) return;
-    if (list === "issues") {
-      handleFacetsChange(minePressed ? withoutFacet(facets, "assignee") : { ...facets, assignee: me.username });
-    } else {
-      setMrFilters((filters) => ({ ...filters, mine: !filters.mine }));
-    }
+    handleFacetsChange(minePressed ? withoutFacet(facets, "assignee") : { ...facets, assignee: me.username });
   };
-  const listControls = IS_DEMO ? undefined : <ListControls list={list} onChangeList={setList} />;
-  /** The account menu's "My ...": the list, narrowed to the user's own items (set, never toggled). */
+  // The issue list has no switch; the lists of the user's own items lead back to it.
+  const listControls = IS_DEMO || list === "issues" ? undefined : <ListControls list={list} onChangeList={setList} />;
+  /** The account menu's "My ...": the list; the issues are narrowed to the user's own (set, never toggled). */
   const handleShowMine = (target: ListId) => {
     setList(target);
-    if (!me) return;
-    if (target === "issues") handleFacetsChange({ ...facets, assignee: me.username });
-    else if (target === "merge-requests") setMrFilters((filters) => ({ ...filters, mine: true }));
+    if (me && target === "issues") handleFacetsChange({ ...facets, assignee: me.username });
   };
   const accountMenu = IS_DEMO ? undefined : (
     <AccountMenu
       me={me}
-      mineAvailable={Boolean(payload) && list !== "todos"}
+      mineAvailable={Boolean(payload) && list === "issues"}
       minePressed={minePressed}
       onToggleMine={handleToggleMine}
       onShowMine={handleShowMine}
@@ -789,6 +792,7 @@ export function App() {
         sort={mrSort}
         onChangeSort={setMrSort}
         me={me}
+        meLoading={meLoading}
         controls={listControls}
         scopeActive={scopeActive}
         onShowIssue={handleShowIssue}

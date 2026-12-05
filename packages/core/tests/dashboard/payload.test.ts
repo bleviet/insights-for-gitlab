@@ -221,6 +221,9 @@ validation:
       web_url: null,
       created_at: "2026-11-01T00:00:00.000Z",
       updated_at,
+      state: "opened",
+      merged_at: null,
+      closed_at: null,
       issue_ids: [7],
       issues_updated_at: updated_at,
       ...overrides,
@@ -228,7 +231,7 @@ validation:
     const mergeRequests = [
       mr(1, "2026-11-02T00:00:00.000Z"),
       mr(2, "2026-11-04T00:00:00.000Z", { draft: true, author: null }),
-      mr(3, "2026-11-03T00:00:00.000Z"),
+      mr(3, "2026-11-03T00:00:00.000Z", { state: "merged", merged_at: "2026-11-03T00:00:00.000Z" }),
     ];
 
     for (const issues of [[], [issue(1)]]) {
@@ -247,8 +250,12 @@ validation:
         reviewers: ["bob"],
         created_at: "2026-11-01T00:00:00.000Z",
         updated_at: "2026-11-04T00:00:00.000Z",
+        state: "opened",
+        merged_at: null,
+        closed_at: null,
         issue_ids: [7],
       });
+      expect(merge_requests[1]).toMatchObject({ id: 3, state: "merged", merged_at: "2026-11-03T00:00:00.000Z", closed_at: null });
     }
     expect(build([issue(1)]).merge_requests).toEqual([]);
     expect(build([]).merge_requests).toEqual([]);

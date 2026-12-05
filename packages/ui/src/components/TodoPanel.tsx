@@ -19,7 +19,7 @@ import {
   type TodoFilters,
 } from "../lib/todos";
 import type { IssueItem, MyTodo, MyTodoList } from "../lib/types";
-import { ConnectForm, useGitLabAccount } from "./GitLabConnect";
+import { ConnectPrompt } from "./GitLabConnect";
 import { DrawerLink } from "./ListLinks";
 import { ListPanelFrame, ListSearch } from "./ListPanelFrame";
 
@@ -251,16 +251,27 @@ export function TodoPanel({ issues, doneIds, controls, onShowIssue, shortcutsEna
       label="To-dos"
       controls={controls}
       summary={summary}
-      paging={paging}
+      paging={problem?.kind === "connect" ? undefined : paging}
       bodyRef={bodyRef}
       onBodyClick={cursor.onBodyClick}
       announcement={cursor.row ? `To-do: ${cursor.row.title}` : ""}
       filters={
-        <ListSearch label="Search to-dos" value={filters.query} onChange={(query) => set({ query })} inputRef={searchRef} onSubmit={cursor.submitSearch} />
+        problem?.kind !== "connect" && (
+          <ListSearch label="Search to-dos" value={filters.query} onChange={(query) => set({ query })} inputRef={searchRef} onSubmit={cursor.submitSearch} />
+        )
       }
     >
       {problem?.kind === "connect" ? (
-        <ConnectPrompt rejected={problem.rejected} />
+        <ConnectPrompt
+          what="to-dos"
+          rejected={problem.rejected}
+          hint={
+            <>
+              Reads only your own to-dos with a personal access token that has the <code>read_api</code> scope;
+              marking a to-do as done needs <code>api</code>. It stays in this browser.
+            </>
+          }
+        />
       ) : (
         <>
           {problem?.kind === "error" && (
@@ -373,28 +384,5 @@ function TodoRow({
         </button>
       </td>
     </tr>
-  );
-}
-
-/** The token form of the issue drawer: shown when GitLab does not know the user of this browser. */
-function ConnectPrompt({ rejected }: { rejected: boolean }) {
-  const account = useGitLabAccount(false);
-  return (
-    <div className="list-connect">
-      <p className="issue-drawer-dim" role="status">
-        {rejected
-          ? "GitLab did not accept the saved token. Connect again to see your to-dos."
-          : "Connect your GitLab account to see your to-dos."}
-      </p>
-      <ConnectForm
-        account={account}
-        hint={
-          <>
-            Reads only your own to-dos with a personal access token that has the <code>read_api</code> scope; marking
-            a to-do as done needs <code>api</code>. It stays in this browser.
-          </>
-        }
-      />
-    </div>
   );
 }

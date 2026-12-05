@@ -1,14 +1,16 @@
 import { useMemo, useRef, type ReactNode } from "react";
-import { ArrowDown, ArrowUp, ArrowUpDown, X } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import { openRowInGitLab } from "../lib/clicks";
 import { dayLabel, usePaging } from "../lib/listTable";
 import {
   filterMergeRequests,
+  isMine,
   mergeRequestFiltersActive,
   mergeRequestProject,
   mergeRequestTitle,
   nextSort,
   NO_MERGE_REQUEST_FILTERS,
+  openMergeRequests,
   sortMergeRequests,
   type MergeRequestFilters,
   type MergeRequestSort,
@@ -17,6 +19,7 @@ import {
 import type { GitLabUser, IssueItem, MergeRequestItem } from "../lib/types";
 import { useRowCursor } from "../lib/useRowCursor";
 import { useCommandHandler } from "../lib/vimKeys";
+import { ConnectPrompt } from "./GitLabConnect";
 import { DrawerLink, ExternalLink } from "./ListLinks";
 import { ListPanelFrame, ListSearch } from "./ListPanelFrame";
 
@@ -30,7 +33,7 @@ const COLUMNS: readonly { key: MergeRequestSortKey; label: string }[] = [
 ];
 
 interface MergeRequestPanelProps {
-  /** The open merge requests of the payload, newest update first. */
+  /** The merge requests of the payload, newest update first; the list keeps the open ones of the user. */
   mergeRequests: readonly MergeRequestItem[];
   /** Every issue of the dashboard: the ones a merge request relates to open in the drawer. */
   issues: readonly IssueItem[];
@@ -38,8 +41,10 @@ interface MergeRequestPanelProps {
   onChangeFilters: (filters: MergeRequestFilters) => void;
   sort: MergeRequestSort | null;
   onChangeSort: (sort: MergeRequestSort | null) => void;
-  /** The user Mine stands for; null while unknown. */
+  /** The user whose merge requests these are; null while unknown, when the list cannot be narrowed. */
   me: GitLabUser | null;
+  /** The identity of a stored token is being read: shown instead of the connect prompt. */
+  meLoading?: boolean;
   /** The switch between the lists. */
   controls: ReactNode;
   /** A scope filter is active; it does not apply to this list. */
@@ -58,6 +63,7 @@ export function MergeRequestPanel({
   sort,
   onChangeSort,
   me,
+  meLoading = false,
   controls,
   scopeActive,
   onShowIssue,
@@ -67,19 +73,23 @@ export function MergeRequestPanel({
   const issueById = useMemo(() => new Map(issues.map((issue) => [issue.id, issue])), [issues]);
   const issuesOf = (mr: MergeRequestItem): IssueItem[] => mr.issue_ids.flatMap((id) => issueById.get(id) ?? []);
 
+  // The open merge requests of the user; without an identity the list cannot be narrowed and shows the connect prompt.
+  const username = me?.username ?? null;
+  const own = useMemo(
+    () => (username === null ? [] : openMergeRequests(mergeRequests).filter((mr) => isMine(mr, username))),
+    [mergeRequests, username],
+  );
+
   // One project for every merge request: its name in each row says nothing, so the column is left out.
-  const showProject = useMemo(() => new Set(mergeRequests.map(mergeRequestProject)).size > 1, [mergeRequests]);
+  const showProject = useMemo(() => new Set(own.map(mergeRequestProject)).size > 1, [own]);
   const columns = showProject ? COLUMNS : COLUMNS.filter(({ key }) => key !== "project");
 
   const shown = useMemo(() => {
-    const filtered = filterMergeRequests(mergeRequests, filters, me?.username ?? null);
+    const filtered = username === null ? [] : filterMergeRequests(own, filters, username);
     return sortMergeRequests(filtered, sort, (mr) => mr.issue_ids.filter((id) => issueById.has(id)).length);
-  }, [mergeRequests, filters, me, sort, issueById]);
+  }, [own, filters, username, sort, issueById]);
 
-  const paging = usePaging(
-    shown.length,
-    [filters.query, filters.mine, sort?.key, sort?.dir].join("\u0000"),
-  );
+  const paging = usePaging(shown.length, [filters.query, sort?.key, sort?.dir].join("\u0000"));
   const pageRows = shown.slice(paging.start, paging.stop);
   const bodyRef = useRef<HTMLDivElement | null>(null);
   const searchRef = useRef<HTMLInputElement | null>(null);
@@ -92,35 +102,20 @@ export function MergeRequestPanel({
     onOpen: (mr) => openRowInGitLab(mr.web_url, "merge request", onNotify),
   });
   const iidWidth = `${Math.max(3, ...pageRows.map((mr) => String(mr.iid).length)) + 1.5}ch`;
-  const set = (patch: Partial<MergeRequestFilters>) => onChangeFilters({ ...filters, ...patch });
 
-  // x and X as on the issues: the Mine chip is the last filter, then the search text.
+  // x and X as on the issues: the search is the only filter, so both clear it.
   useCommandHandler((id) => {
-    if (id === "filter.removeLast") {
-      if (filters.mine) set({ mine: false });
-      else if (filters.query.trim() !== "") set({ query: "" });
-      else onNotify?.("No filter to remove");
-      return true;
-    }
-    if (id === "filter.clearAll") {
-      if (mergeRequestFiltersActive(filters)) onChangeFilters(NO_MERGE_REQUEST_FILTERS);
-      else onNotify?.("No filter to clear");
-      return true;
-    }
-    return false;
+    if (id !== "filter.removeLast" && id !== "filter.clearAll") return false;
+    if (mergeRequestFiltersActive(filters)) onChangeFilters(NO_MERGE_REQUEST_FILTERS);
+    else onNotify?.(id === "filter.removeLast" ? "No filter to remove" : "No filter to clear");
+    return true;
   });
 
   const summary = (
     <>
       <span className="issue-count-caption">
-        {shown.length.toLocaleString()} merge request{shown.length === 1 ? "" : "s"}
+        {me === null ? "My merge requests" : `${shown.length.toLocaleString()} merge request${shown.length === 1 ? "" : "s"}`}
       </span>
-      {filters.mine && (
-        <button type="button" className="filter-chip" title="Remove filter" onClick={() => set({ mine: false })}>
-          <span>{me ? `Mine: @${me.username}` : "Mine"}</span>
-          <X size={12} aria-hidden="true" />
-        </button>
-      )}
       {mergeRequestFiltersActive(filters) && (
         <button type="button" className="clear-all-btn" onClick={() => onChangeFilters(NO_MERGE_REQUEST_FILTERS)}>
           Clear all
@@ -131,21 +126,23 @@ export function MergeRequestPanel({
 
   return (
     <ListPanelFrame
-      label="Merge requests"
+      label="My merge requests"
       controls={controls}
       summary={summary}
-      paging={paging}
+      paging={me === null ? undefined : paging}
       bodyRef={bodyRef}
       onBodyClick={cursor.onBodyClick}
       announcement={cursor.row ? `Merge request !${cursor.row.iid} ${mergeRequestTitle(cursor.row)}` : ""}
       filters={
-        <ListSearch
-          label="Search merge requests"
-          value={filters.query}
-          onChange={(query) => set({ query })}
-          inputRef={searchRef}
-          onSubmit={cursor.submitSearch}
-        />
+        me !== null && (
+          <ListSearch
+            label="Search merge requests"
+            value={filters.query}
+            onChange={(query) => onChangeFilters({ ...filters, query })}
+            inputRef={searchRef}
+            onSubmit={cursor.submitSearch}
+          />
+        )
       }
       note={
         scopeActive && (
@@ -155,9 +152,25 @@ export function MergeRequestPanel({
         )
       }
     >
-      {shown.length === 0 ? (
+      {me === null ? (
+        meLoading ? (
+          <p className="list-empty" role="status">
+            Loading your merge requests...
+          </p>
+        ) : (
+          <ConnectPrompt
+            what="merge requests"
+            hint={
+              <>
+                Picks out the merge requests you wrote, review or are assigned to. A personal access token with the{" "}
+                <code>read_api</code> scope is enough. It stays in this browser.
+              </>
+            }
+          />
+        )
+      ) : shown.length === 0 ? (
         <div className="list-empty" role="status">
-          {mergeRequests.length === 0 ? "No open merge requests." : "No matching merge requests."}
+          {mergeRequestFiltersActive(filters) ? "No matching merge requests." : "You have no open merge requests."}
         </div>
       ) : (
         <div className="issue-table-wrap">

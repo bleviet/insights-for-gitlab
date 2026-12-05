@@ -198,7 +198,7 @@ describe("InsightsEngine sync and dashboard", () => {
       [1, false, [], []],
     ]);
     expect(Object.keys(first[0] ?? {}).sort()).toEqual(
-      ["assignees", "author", "created_at", "draft", "id", "iid", "issue_ids", "project_id", "reference", "reviewers", "title", "updated_at", "web_url"],
+      ["assignees", "author", "closed_at", "created_at", "draft", "id", "iid", "issue_ids", "merged_at", "project_id", "reference", "reviewers", "state", "title", "updated_at", "web_url"],
     );
 
     project.mergeRequests = project.mergeRequests.filter((m) => m.iid !== 2);

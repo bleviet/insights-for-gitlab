@@ -72,21 +72,29 @@ export function dashboard(ctx: () => Ctx): void {
       expect(new Set(issues.map((issue) => issue.id)).size).toBe(26);
     });
 
-    it("lists the open merge requests of the tracked projects, newest update first, with the issues they relate to", async () => {
+    it("lists the merge requests of the tracked projects, newest update first, with their state and the issues they relate to", async () => {
       const { merge_requests } = (await ctx().anon.get("/api/dashboard")).json as {
-        merge_requests: { id: number; iid: number; project_id: number; reference: string; draft: boolean; author: string | null; assignees: string[]; reviewers: string[]; issue_ids: number[] }[];
+        merge_requests: { id: number; iid: number; project_id: number; reference: string; draft: boolean; state: string; merged_at: string | null; author: string | null; assignees: string[]; reviewers: string[]; issue_ids: number[] }[];
       };
       expect(merge_requests.map((m) => [m.id, m.iid, m.project_id, m.reference, m.draft])).toEqual([
         [9917, 17, 99, "acme/web!17", false],
         [9916, 16, 99, "acme/web!16", false],
         [9915, 15, 99, "acme/web!15", true],
+        [9912, 12, 99, "acme/web!12", false],
+      ]);
+      expect(merge_requests.map((m) => [m.state, m.merged_at !== null])).toEqual([
+        ["opened", false],
+        ["opened", false],
+        ["opened", false],
+        ["merged", true],
       ]);
       expect(merge_requests.map((m) => [m.author, m.assignees, m.reviewers])).toEqual([
         ["carol", [], ["alice", "bob"]],
         ["carol", ["alice"], []],
         ["bob", ["alice"], []],
+        [null, [], []],
       ]);
-      expect(merge_requests.map((m) => m.issue_ids)).toEqual([[], [99002], [99002, 99004]]);
+      expect(merge_requests.map((m) => m.issue_ids)).toEqual([[], [99002], [99002, 99004], []]);
     });
 
     it("includes confidential issues collected with the server token (cutover checklist)", async () => {

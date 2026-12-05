@@ -73,7 +73,8 @@ describe("the Merge requests column", () => {
     expect(links.map((a) => a.textContent)).toEqual(["!10", "!11"]);
     expect(links[0]).toHaveAttribute("href", "https://gitlab.example.com/g/p/-/merge_requests/10");
     expect(links[0]).toHaveAttribute("target", "_blank");
-    expect(links[0]).toHaveAttribute("title", "Fix everything in the login flow");
+    expect(links[0]).toHaveAttribute("title", "Open · Fix everything in the login flow");
+    expect(links[0]).toHaveClass("is-open");
     expect(links[0]).not.toHaveClass("is-draft");
     expect(links[1]).toHaveClass("is-draft");
     expect(within(cell(2)).queryByRole("link")).toBeNull();
@@ -122,6 +123,75 @@ describe("the Merge requests column title", () => {
   it("shows a draft's title without its prefix as the tooltip", () => {
     showColumn();
     renderTable([mergeRequest(10, { issue_ids: [1], draft: true, title: "[Draft] Fix login" })]);
-    expect(within(cell(1)).getByRole("link")).toHaveAttribute("title", "Fix login");
+    expect(within(cell(1)).getByRole("link")).toHaveAttribute("title", "Draft · Fix login");
+  });
+});
+
+describe("the state icons of the Merge requests column", () => {
+  const states = () => [
+    mergeRequest(10, { issue_ids: [1], title: "Closed one", state: "closed", closed_at: "2026-02-10T00:00:00Z", updated_at: "2026-02-10T00:00:00Z" }),
+    mergeRequest(11, { issue_ids: [1], title: "Merged one", state: "merged", merged_at: "2026-01-03T12:00:00Z", updated_at: "2026-01-03T12:00:00Z" }),
+    mergeRequest(12, { issue_ids: [1], title: "Open one", updated_at: "2026-01-02T00:00:00Z" }),
+    mergeRequest(13, { issue_ids: [1], title: "Draft: Draft one", draft: true, updated_at: "2026-01-05T00:00:00Z" }),
+  ];
+  const icon = (link: HTMLElement) => link.querySelector("svg");
+
+  it("shows open and draft first, then merged, then closed, with a state color class, icon, label and title", () => {
+    showColumn();
+    renderTable(states());
+
+    const links = within(cell(1)).getAllByRole("link");
+    expect(links.map((a) => a.getAttribute("aria-label"))).toEqual(["!13 (draft)", "!12", "!11 (merged)"]);
+    expect(links.map((a) => a.getAttribute("title"))).toEqual([
+      "Draft · Draft one",
+      "Open · Open one",
+      "Merged Jan 3, 2026 · Merged one",
+    ]);
+    expect(links.map((a) => a.className)).toEqual([
+      "issue-mr-link is-draft",
+      "issue-mr-link is-open",
+      "issue-mr-link is-merged",
+    ]);
+    expect(links.map((a) => a.textContent)).toEqual(["!13", "!12", "!11"]);
+    expect(links.map((a) => icon(a)?.getAttribute("class"))).toEqual([
+      expect.stringContaining("lucide-git-pull-request-draft"),
+      expect.stringContaining("lucide-git-pull-request"),
+      expect.stringContaining("lucide-git-merge"),
+    ]);
+    for (const a of links) expect(icon(a)).toHaveAttribute("aria-hidden", "true");
+    expect(cell(1)).toHaveTextContent("+1");
+  });
+
+  it("shows a closed one with its icon, label and date", () => {
+    showColumn();
+    renderTable(states().filter((item) => item.state === "closed"));
+
+    const link = within(cell(1)).getByRole("link");
+    expect(link).toHaveAttribute("aria-label", "!10 (closed)");
+    expect(link).toHaveAttribute("title", "Closed Feb 10, 2026 · Closed one");
+    expect(link).toHaveClass("is-closed");
+    expect(icon(link)?.getAttribute("class")).toContain("lucide-git-pull-request-closed");
+  });
+
+  it("orders each group by the newest update first", () => {
+    showColumn();
+    renderTable([
+      mergeRequest(1, { issue_ids: [1], updated_at: "2026-01-01T00:00:00Z" }),
+      mergeRequest(2, { issue_ids: [1], updated_at: "2026-01-03T00:00:00Z" }),
+      mergeRequest(3, { issue_ids: [1], state: "merged", updated_at: "2026-01-09T00:00:00Z" }),
+    ]);
+    expect(within(cell(1)).getAllByRole("link").map((a) => a.textContent)).toEqual(["!2", "!1", "!3"]);
+  });
+
+  it("counts a merge request without a state as open", () => {
+    showColumn();
+    const { state: _state, ...old } = mergeRequest(10, { issue_ids: [1] });
+    renderTable([old as MergeRequestItem]);
+
+    const link = within(cell(1)).getByRole("link");
+    expect(link).toHaveClass("is-open");
+    expect(link).toHaveAttribute("aria-label", "!10");
+    expect(link).toHaveAttribute("title", "Open · Merge request 10");
+    expect(icon(link)?.getAttribute("class")).toContain("lucide-git-pull-request");
   });
 });

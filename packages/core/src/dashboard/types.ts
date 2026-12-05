@@ -45,7 +45,7 @@ export interface IssueItem {
   quality_hints: string[];
 }
 
-/** One open merge request, listed newest update first in `DashboardPayload.merge_requests`. */
+/** One merge request, listed newest update first in `DashboardPayload.merge_requests`. */
 export interface MergeRequestItem {
   id: number;
   iid: number;
@@ -61,6 +61,9 @@ export interface MergeRequestItem {
   reviewers: string[];
   created_at: string;
   updated_at: string;
+  state: "opened" | "merged" | "closed";
+  merged_at: string | null;
+  closed_at: string | null;
   /** Global ids of the issues it relates to; they may not be in `issues` (another scope, not synced). */
   issue_ids: number[];
 }

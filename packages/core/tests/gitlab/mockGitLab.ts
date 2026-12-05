@@ -63,6 +63,9 @@ export function restMergeRequest(
     web_url: `${BASE_URL}/g/p${projectId}/-/merge_requests/${iid}`,
     created_at: "2025-01-01T00:00:00.000Z",
     updated_at: updatedAt,
+    state: "opened",
+    merged_at: null,
+    closed_at: null,
     ...overrides,
   };
 }
@@ -246,9 +249,12 @@ export class MockGitLab {
     if (project.mergeRequestsStatus !== null) {
       return json({ message: `${project.mergeRequestsStatus} Error` }, project.mergeRequestsStatus);
     }
-    const rows = [...project.mergeRequests].sort(
-      (a, b) => Date.parse(b.updated_at as string) - Date.parse(a.updated_at as string),
-    );
+    const state = request.params.get("state");
+    const after = request.params.get("updated_after");
+    const rows = project.mergeRequests
+      .filter((m) => state === null || m.state === state)
+      .filter((m) => after === null || Date.parse(m.updated_at as string) >= Date.parse(after))
+      .sort((a, b) => Date.parse(b.updated_at as string) - Date.parse(a.updated_at as string));
     return this.page(rows, project.mergeRequestsPageSize, request, { "X-Total": String(rows.length) });
   }
 

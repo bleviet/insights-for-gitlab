@@ -2296,12 +2296,13 @@ describe("merge requests of a project", () => {
     web_url: `https://gitlab.example.com/g/p7/-/merge_requests/${id}`,
     created_at: "2025-03-01T08:00:00+02:00",
     updated_at: "2025-03-04T08:20:30Z",
+    state: "opened",
     ...extra,
   });
 
-  async function pagesOf(client: GitLabClient) {
+  async function pagesOf(client: GitLabClient, ...args: [state?: RawMergeRequest["state"], updatedAfter?: string]) {
     const pages: { items: RawMergeRequest[]; total: number | null }[] = [];
-    for await (const page of client.listMergeRequestPages(7)) pages.push(page);
+    for await (const page of client.listMergeRequestPages(7, ...args)) pages.push(page);
     return pages;
   }
 
@@ -2357,10 +2358,56 @@ describe("merge requests of a project", () => {
       web_url: "https://gitlab.example.com/g/p7/-/merge_requests/1",
       created_at: "2025-03-01T06:00:00.000Z",
       updated_at: "2025-03-04T08:20:30.000Z",
+      state: "opened",
+      merged_at: null,
+      closed_at: null,
       issue_ids: [],
       issues_updated_at: null,
     });
     expect(page?.[1]).toMatchObject({ author: null, reviewers: [], web_url: null });
+  });
+
+  it("maps state, merged_at and closed_at, and reads a locked merge request as open", async () => {
+    const gitlab = new MockGitLab();
+    gitlab.override = () =>
+      Response.json([
+        mr(1, { state: "merged", merged_at: "2025-03-05T10:00:00+02:00" }),
+        mr(2, { state: "closed", closed_at: "2025-03-06T10:00:00Z" }),
+        mr(3, { state: "locked" }),
+      ]);
+    const { client } = makeClient(gitlab);
+
+    const [page] = (await pagesOf(client)).map((p) => p.items);
+
+    expect(page?.map((m) => [m.id, m.state, m.merged_at, m.closed_at])).toEqual([
+      [1, "merged", "2025-03-05T08:00:00.000Z", null],
+      [2, "closed", null, "2025-03-06T10:00:00.000Z"],
+      [3, "opened", null, null],
+    ]);
+  });
+
+  it("skips a merge request with an unknown or missing state", async () => {
+    const gitlab = new MockGitLab();
+    gitlab.override = () => Response.json([mr(1, { state: "draft" }), mr(2, { state: undefined }), mr(3)]);
+    const { client } = makeClient(gitlab);
+
+    const [page] = (await pagesOf(client)).map((p) => p.items);
+
+    expect(page?.map((m) => m.id)).toEqual([3]);
+  });
+
+  it("passes the requested state and the updated_after cutoff", async () => {
+    const gitlab = new MockGitLab();
+    gitlab.override = () => Response.json([]);
+    const { client } = makeClient(gitlab);
+
+    await pagesOf(client, "merged", "2025-01-01T00:00:00.000Z");
+    await pagesOf(client, "closed");
+
+    expect(gitlab.requests.map((r) => Object.fromEntries(r.params))).toEqual([
+      { state: "merged", updated_after: "2025-01-01T00:00:00.000Z", order_by: "updated_at", sort: "desc", per_page: "100", page: "1" },
+      { state: "closed", order_by: "updated_at", sort: "desc", per_page: "100", page: "1" },
+    ]);
   });
 
   it("gives no total when GitLab omits X-Total", async () => {

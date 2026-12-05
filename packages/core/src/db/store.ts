@@ -347,28 +347,33 @@ export class InsightsStore {
   }
 
   /**
-   * Replaces the open merge requests of a project in one transaction. A row that
-   * still exists keeps its `issue_ids` and `issues_updated_at` (the links are read
-   * again only once it changed); those of the given rows are ignored.
+   * Replaces the merge requests of a project in the given `state` in one transaction. A merge
+   * request that moved to this state may still be stored in another one, so every stored row of
+   * the project whose id is among `mergeRequests` is replaced too. A row that is stored again
+   * keeps its `issue_ids` and `issues_updated_at` (the links are read again only once it
+   * changed); those of the given rows are ignored.
    */
-  async replaceMergeRequests(projectId: number, mergeRequests: RawMergeRequest[]): Promise<void> {
+  async replaceMergeRequests(
+    projectId: number,
+    state: RawMergeRequest["state"],
+    mergeRequests: RawMergeRequest[],
+  ): Promise<void> {
     await this.driver.transaction(async (tx) => {
-      const kept = new Map(
-        (
-          await tx.query<{ id: number; issue_ids_json: string; issues_updated_at: string | null }>(
-            "SELECT id, issue_ids_json, issues_updated_at FROM merge_requests WHERE project_id = ?",
-            [projectId],
-          )
-        ).map((row) => [row.id, row]),
+      const ids = mergeRequests.map((m) => m.id);
+      const replaced = await tx.query<{ id: number; issue_ids_json: string; issues_updated_at: string | null }>(
+        `SELECT id, issue_ids_json, issues_updated_at FROM merge_requests
+         WHERE project_id = ? AND (state = ?${ids.length > 0 ? ` OR id IN (${ids.map(() => "?").join(", ")})` : ""})`,
+        [projectId, state, ...ids],
       );
-      await tx.run("DELETE FROM merge_requests WHERE project_id = ?", [projectId]);
+      const kept = new Map(replaced.map((row) => [row.id, row]));
+      for (const row of replaced) await tx.run("DELETE FROM merge_requests WHERE id = ?", [row.id]);
       for (const m of mergeRequests) {
         const links = kept.get(m.id);
         await tx.run(
           `INSERT INTO merge_requests (
              id, iid, project_id, title, draft, author, assignees_json, reviewers_json, reference,
-             web_url, created_at, updated_at, issue_ids_json, issues_updated_at
-           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+             web_url, created_at, updated_at, state, merged_at, closed_at, issue_ids_json, issues_updated_at
+           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           [
             m.id,
             m.iid,
@@ -382,6 +387,9 @@ export class InsightsStore {
             m.web_url,
             m.created_at,
             m.updated_at,
+            state,
+            m.merged_at,
+            m.closed_at,
             links?.issue_ids_json ?? "[]",
             links?.issues_updated_at ?? null,
           ],
@@ -390,12 +398,12 @@ export class InsightsStore {
     });
   }
 
-  /** The stored open merge requests, ordered by `id`. */
+  /** The stored merge requests of every state, ordered by `id`. */
   async listMergeRequests(projectId?: number): Promise<RawMergeRequest[]> {
     const scoped = projectId !== undefined;
     const rows = await this.driver.query<MergeRequestRow>(
       `SELECT id, iid, project_id, title, draft, author, assignees_json, reviewers_json, reference,
-              web_url, created_at, updated_at, issue_ids_json, issues_updated_at
+              web_url, created_at, updated_at, state, merged_at, closed_at, issue_ids_json, issues_updated_at
        FROM merge_requests ${scoped ? "WHERE project_id = ?" : ""} ORDER BY id`,
       scoped ? [projectId] : [],
     );
@@ -408,12 +416,15 @@ export class InsightsStore {
     }));
   }
 
-  /** How many open merge requests are stored for the project, and the newest `updated_at` among them. */
-  async mergeRequestState(projectId: number): Promise<{ count: number; newest_updated_at: string | null }> {
+  /** How many merge requests in `state` are stored for the project, and the newest `updated_at` among them. */
+  async mergeRequestState(
+    projectId: number,
+    state: RawMergeRequest["state"],
+  ): Promise<{ count: number; newest_updated_at: string | null }> {
     const rows = await this.driver.query<{ count: number; newest_updated_at: string | null }>(
       `SELECT COUNT(*) AS count, MAX(updated_at) AS newest_updated_at
-       FROM merge_requests WHERE project_id = ?`,
-      [projectId],
+       FROM merge_requests WHERE project_id = ? AND state = ?`,
+      [projectId, state],
     );
     return rows[0] ?? { count: 0, newest_updated_at: null };
   }

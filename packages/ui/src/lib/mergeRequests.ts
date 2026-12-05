@@ -18,17 +18,14 @@ export function mergeRequestTitle(mr: Pick<MergeRequestItem, "title" | "draft">)
 
 export interface MergeRequestFilters {
   query: string;
-  /** Only the merge requests the user authored, is assigned to or reviews. */
-  mine: boolean;
 }
 
 export const NO_MERGE_REQUEST_FILTERS: MergeRequestFilters = {
   query: "",
-  mine: false,
 };
 
 export function mergeRequestFiltersActive(filters: MergeRequestFilters): boolean {
-  return filters.query.trim() !== "" || filters.mine;
+  return filters.query.trim() !== "";
 }
 
 export type MergeRequestSortKey = "title" | "project" | "author" | "reviewers" | "issues" | "updated";
@@ -52,15 +49,15 @@ export function isMine(mr: MergeRequestItem, username: string): boolean {
   return (mr.author !== null && same(mr.author, username)) || has(mr.assignees, username) || has(mr.reviewers, username);
 }
 
-/** The merge requests that match the search (title, reference, people) and Mine; `me` is the username for `mine`. */
+/** The merge requests of the user `me` (username) that match the search (title, reference, people). */
 export function filterMergeRequests(
   mergeRequests: readonly MergeRequestItem[],
   filters: MergeRequestFilters,
-  me: string | null,
+  me: string,
 ): MergeRequestItem[] {
   return mergeRequests.filter(
     (mr) =>
-      (!filters.mine || me === null || isMine(mr, me)) &&
+      isMine(mr, me) &&
       matchesText(filters.query, [mr.title, mr.reference, mr.author, ...mr.assignees, ...mr.reviewers]),
   );
 }
@@ -92,6 +89,34 @@ export function sortMergeRequests(
     if (emptyLast && (text(a) === "") !== (text(b) === "")) return text(a) === "" ? 1 : -1;
     return sign * compare(a, b);
   });
+}
+
+/**
+ * The open merge requests. A row without `state` (a Remote profile on a server from before merged
+ * and closed merge requests were synced) is open: such a server sent only open ones.
+ */
+export function openMergeRequests(mergeRequests: readonly MergeRequestItem[]): MergeRequestItem[] {
+  return mergeRequests.filter((mr) => mr.state !== "merged" && mr.state !== "closed");
+}
+
+export type MergeRequestStatus = "open" | "draft" | "merged" | "closed";
+
+/** What a merge request is to the reader: a missing `state` (an older server) is open, a draft is an open one. */
+export function mergeRequestStatus(mr: Pick<MergeRequestItem, "state" | "draft">): MergeRequestStatus {
+  if (mr.state === "merged") return "merged";
+  if (mr.state === "closed") return "closed";
+  return mr.draft ? "draft" : "open";
+}
+
+const STATUS_RANK: Record<MergeRequestStatus, number> = { open: 0, draft: 0, merged: 1, closed: 2 };
+
+/** A new array for the issue table's cell: open (drafts too) first, then merged, then closed; newest update first in each. */
+export function sortForIssueCell(mergeRequests: readonly MergeRequestItem[]): MergeRequestItem[] {
+  return [...mergeRequests].sort(
+    (a, b) =>
+      STATUS_RANK[mergeRequestStatus(a)] - STATUS_RANK[mergeRequestStatus(b)] ||
+      timeMs(b.updated_at) - timeMs(a.updated_at),
+  );
 }
 
 /** The merge requests of each issue, by issue id, in the payload's order; built once per payload. */

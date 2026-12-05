@@ -142,3 +142,21 @@ export function ConnectForm({
     </form>
   );
 }
+
+/**
+ * The token form of a list of the user's own items (`what`: "to-dos", "merge requests"), shown when GitLab does not
+ * know the user of this browser. `hint` says what the token is for.
+ */
+export function ConnectPrompt({ what, rejected = false, hint }: { what: string; rejected?: boolean; hint: ReactNode }) {
+  const account = useGitLabAccount(false);
+  return (
+    <div className="list-connect">
+      <p className="issue-drawer-dim" role="status">
+        {rejected
+          ? `GitLab did not accept the saved token. Connect again to see your ${what}.`
+          : `Connect your GitLab account to see your ${what}.`}
+      </p>
+      <ConnectForm account={account} hint={hint} />
+    </div>
+  );
+}

@@ -10,11 +10,11 @@ type View = "menu" | "token";
 interface AccountMenuProps {
   /** Who the token belongs to; null while unknown. */
   me: GitLabUser | null;
-  /** Mine applies to the list on show (the issues or the merge requests) and the dashboard is loaded: what `M` acts on. */
+  /** The issue list is on show and the dashboard is loaded: what `M` acts on. */
   mineAvailable: boolean;
   minePressed: boolean;
   onToggleMine: () => void;
-  /** Switches to the list and narrows it to the user's own items; the to-dos are all the user's. */
+  /** Switches to the list; the issues are narrowed to the user's own, the other lists are the user's anyway. */
   onShowMine: (list: ListId) => void;
 }
 
@@ -121,7 +121,10 @@ function AccountPanel({
           My issues
         </button>
         <button type="button" role="menuitem" className="account-item" onClick={() => onShowMine("merge-requests")}>
-          My merge requests
+          <span>My merge requests</span>
+          <kbd className="kbd" aria-hidden="true">
+            g m
+          </kbd>
         </button>
         <button type="button" role="menuitem" className="account-item" onClick={() => onShowMine("todos")}>
           <span>My to-dos</span>

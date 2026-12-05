@@ -155,6 +155,9 @@ export const mergeRequestItem = obj({
   reviewers: arr(str),
   created_at: str,
   updated_at: str,
+  state: lit("opened", "merged", "closed"),
+  merged_at: orNull(str),
+  closed_at: orNull(str),
   issue_ids: arr(int),
 });
 

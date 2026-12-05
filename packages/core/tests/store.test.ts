@@ -47,6 +47,9 @@ function makeMergeRequest(id: number, overrides: Partial<RawMergeRequest> = {}):
     web_url: `https://gitlab.example.com/g/p1/-/merge_requests/${id + 100}`,
     created_at: "2025-01-01T00:00:00.000Z",
     updated_at: "2025-01-02T00:00:00.000Z",
+    state: "opened",
+    merged_at: null,
+    closed_at: null,
     issue_ids: [],
     issues_updated_at: null,
     ...overrides,
@@ -124,23 +127,23 @@ describe("merge requests", () => {
   it("round-trips a merge request with its lists, and replaces only the given project", async () => {
     const { store } = await openStore();
     const first = makeMergeRequest(1, { draft: true, author: null, web_url: null });
-    await store.replaceMergeRequests(1, [first, makeMergeRequest(2)]);
-    await store.replaceMergeRequests(2, [makeMergeRequest(3, { project_id: 2 })]);
+    await store.replaceMergeRequests(1, "opened", [first, makeMergeRequest(2)]);
+    await store.replaceMergeRequests(2, "opened", [makeMergeRequest(3, { project_id: 2 })]);
 
-    await store.replaceMergeRequests(1, [makeMergeRequest(2, { title: "Renamed" })]);
+    await store.replaceMergeRequests(1, "opened", [makeMergeRequest(2, { title: "Renamed" })]);
 
     expect((await store.listMergeRequests()).map((m) => [m.id, m.title])).toEqual([[2, "Renamed"], [3, "MR 3"]]);
     expect((await store.listMergeRequests(1))[0]).toEqual(makeMergeRequest(2, { title: "Renamed" }));
-    await store.replaceMergeRequests(1, [first]);
+    await store.replaceMergeRequests(1, "opened", [first]);
     expect((await store.listMergeRequests(1))[0]).toEqual(first);
   });
 
   it("keeps the links of a merge request that still exists, whatever the new row says", async () => {
     const { store } = await openStore();
-    await store.replaceMergeRequests(1, [makeMergeRequest(1), makeMergeRequest(2)]);
+    await store.replaceMergeRequests(1, "opened", [makeMergeRequest(1), makeMergeRequest(2)]);
     await store.saveMergeRequestLinks(1, "2025-01-02T00:00:00.000Z", [7, 8]);
 
-    await store.replaceMergeRequests(1, [
+    await store.replaceMergeRequests(1, "opened", [
       makeMergeRequest(1, { updated_at: "2025-01-03T00:00:00.000Z", issue_ids: [99], issues_updated_at: "2025-01-03T00:00:00.000Z" }),
       makeMergeRequest(3),
     ]);
@@ -154,13 +157,13 @@ describe("merge requests", () => {
 
   it("lists the merge requests whose links are missing or older, newest first, up to the limit", async () => {
     const { store } = await openStore();
-    await store.replaceMergeRequests(1, [
+    await store.replaceMergeRequests(1, "opened", [
       makeMergeRequest(1, { updated_at: "2025-01-01T00:00:00.000Z" }),
       makeMergeRequest(2, { updated_at: "2025-01-05T00:00:00.000Z" }),
       makeMergeRequest(3, { updated_at: "2025-01-03T00:00:00.000Z" }),
       makeMergeRequest(4, { updated_at: "2025-01-04T00:00:00.000Z" }),
     ]);
-    await store.replaceMergeRequests(2, [makeMergeRequest(5, { project_id: 2, updated_at: "2025-01-06T00:00:00.000Z" })]);
+    await store.replaceMergeRequests(2, "opened", [makeMergeRequest(5, { project_id: 2, updated_at: "2025-01-06T00:00:00.000Z" })]);
     await store.saveMergeRequestLinks(1, "2025-01-01T00:00:00.000Z", []);
     await store.saveMergeRequestLinks(2, "2025-01-04T00:00:00.000Z", [1]);
     await store.saveMergeRequestLinks(3, "2025-01-03T00:00:00.000Z", [1]);
@@ -173,17 +176,46 @@ describe("merge requests", () => {
     expect(await store.listMergeRequestsNeedingLinks([], 10)).toEqual([]);
   });
 
+  it("replaces one state at a time and keeps the rows of the others", async () => {
+    const { store } = await openStore();
+    const merged = makeMergeRequest(2, { state: "merged", merged_at: "2025-01-02T00:00:00.000Z" });
+    const closed = makeMergeRequest(3, { state: "closed", closed_at: "2025-01-02T00:00:00.000Z" });
+    await store.replaceMergeRequests(1, "opened", [makeMergeRequest(1)]);
+    await store.replaceMergeRequests(1, "merged", [merged]);
+    await store.replaceMergeRequests(1, "closed", [closed]);
+
+    await store.replaceMergeRequests(1, "opened", []);
+
+    expect(await store.listMergeRequests(1)).toEqual([merged, closed]);
+    expect(await store.mergeRequestState(1, "opened")).toEqual({ count: 0, newest_updated_at: null });
+    expect(await store.mergeRequestState(1, "merged")).toEqual({ count: 1, newest_updated_at: "2025-01-02T00:00:00.000Z" });
+  });
+
+  it("moves a merge request to another state, keeping its links and storing it once", async () => {
+    const { store } = await openStore();
+    await store.replaceMergeRequests(1, "opened", [makeMergeRequest(1), makeMergeRequest(2)]);
+    await store.saveMergeRequestLinks(1, "2025-01-02T00:00:00.000Z", [7]);
+
+    const merged = makeMergeRequest(1, { state: "merged", merged_at: "2025-01-03T00:00:00.000Z" });
+    await store.replaceMergeRequests(1, "merged", [merged]);
+
+    expect(await store.listMergeRequests(1)).toEqual([
+      { ...merged, issue_ids: [7], issues_updated_at: "2025-01-02T00:00:00.000Z" },
+      makeMergeRequest(2),
+    ]);
+  });
+
   it("reports the count and the newest update of a project", async () => {
     const { store } = await openStore();
-    expect(await store.mergeRequestState(1)).toEqual({ count: 0, newest_updated_at: null });
+    expect(await store.mergeRequestState(1, "opened")).toEqual({ count: 0, newest_updated_at: null });
 
-    await store.replaceMergeRequests(1, [
+    await store.replaceMergeRequests(1, "opened", [
       makeMergeRequest(1, { updated_at: "2025-01-01T00:00:00.000Z" }),
       makeMergeRequest(2, { updated_at: "2025-01-05T00:00:00.000Z" }),
     ]);
 
-    expect(await store.mergeRequestState(1)).toEqual({ count: 2, newest_updated_at: "2025-01-05T00:00:00.000Z" });
-    expect(await store.mergeRequestState(2)).toEqual({ count: 0, newest_updated_at: null });
+    expect(await store.mergeRequestState(1, "opened")).toEqual({ count: 2, newest_updated_at: "2025-01-05T00:00:00.000Z" });
+    expect(await store.mergeRequestState(2, "opened")).toEqual({ count: 0, newest_updated_at: null });
   });
 });
 
@@ -195,6 +227,29 @@ describe("migrate", () => {
       "SELECT value FROM schema_meta WHERE key = 'schema_version'",
     );
     expect(rows).toEqual([{ value: "1" }]);
+  });
+
+  it("adds the merge request state columns to an old table and keeps its rows as opened", async () => {
+    const { driver } = await openStore();
+    await driver.exec("DROP TABLE merge_requests");
+    await driver.exec(`CREATE TABLE merge_requests (
+      id INTEGER PRIMARY KEY, iid INTEGER NOT NULL, project_id INTEGER NOT NULL, title TEXT NOT NULL,
+      draft INTEGER NOT NULL DEFAULT 0, author TEXT, assignees_json TEXT NOT NULL DEFAULT '[]',
+      reviewers_json TEXT NOT NULL DEFAULT '[]', reference TEXT NOT NULL, web_url TEXT,
+      created_at TEXT NOT NULL, updated_at TEXT NOT NULL, issue_ids_json TEXT NOT NULL DEFAULT '[]',
+      issues_updated_at TEXT
+    )`);
+    await driver.run(
+      `INSERT INTO merge_requests (id, iid, project_id, title, reference, created_at, updated_at)
+       VALUES (1, 101, 1, 'Old', 'g/p1!101', '2025-01-01T00:00:00.000Z', '2025-01-02T00:00:00.000Z')`,
+    );
+
+    await migrate(driver);
+    await migrate(driver);
+
+    expect(await new InsightsStore(driver).listMergeRequests(1)).toMatchObject([
+      { id: 1, title: "Old", state: "opened", merged_at: null, closed_at: null },
+    ]);
   });
 });
 

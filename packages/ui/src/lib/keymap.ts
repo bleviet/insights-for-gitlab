@@ -182,7 +182,7 @@ export const BINDINGS: readonly Binding[] = [
   { id: "search.milestone", keys: [["%"]], group: "Search & filters", label: "Search by milestone" },
   { id: "filter.removeLast", keys: [["x"]], group: "Search & filters", label: "Remove the last filter (not the scope)" },
   { id: "filter.clearAll", keys: [["X"]], group: "Search & filters", label: "Clear all filters (keeps the scope)" },
-  { id: "list.mine", keys: [["M"]], when: "list", group: "Search & filters", label: "Mine: only your issues or merge requests" },
+  { id: "list.mine", keys: [["M"]], when: "list", group: "Search & filters", label: "Mine: only your issues" },
   { id: "state.cycle", keys: [["S"]], when: "list", group: "Search & filters", label: "Cycle Open, Closed and All issues" },
 
   { id: "edit.assignees", keys: [["a"]], when: ["drawer", "zone"], group: "Issue", label: "Edit assignees" },
@@ -238,7 +238,7 @@ export const BINDINGS: readonly Binding[] = [
   { id: "view.table", keys: [["g", "t"]], group: "Views", label: "Table view" },
   { id: "view.board", keys: [["g", "b"]], group: "Views", label: "Board view" },
   { id: "view.issues", keys: [["g", "i"]], group: "Views", label: "Issues" },
-  { id: "view.mergeRequests", keys: [["g", "m"]], group: "Views", label: "Merge requests" },
+  { id: "view.mergeRequests", keys: [["g", "m"]], group: "Views", label: "My merge requests" },
   { id: "view.todos", keys: [["g", "d"]], group: "Views", label: "To-dos" },
   { id: "charts.toggle", keys: [["g", "c"]], group: "Views", label: "Show or hide the charts" },
   { id: "scope.focus", keys: [["g", "s"]], group: "Views", label: "Filter the scope" },
