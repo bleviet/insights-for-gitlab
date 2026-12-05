@@ -7,6 +7,8 @@ This solves: creating an issue, changing the title, labels, assignees, milestone
 description, linked items or child items of an issue, replying to, editing and deleting comments,
 loading older activity, and understanding why a change is refused or shortened.
 
+![The issue drawer: state, labels, milestone and description, with a pencil to edit each field](../../images/screenshots/hp_drawer.png)
+
 ## What you need
 
 - A GitLab personal access token with the `api` scope. In the drawer, enter it

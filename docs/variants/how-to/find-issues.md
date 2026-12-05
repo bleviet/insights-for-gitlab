@@ -7,6 +7,8 @@ This solves: narrowing the issue list to the issues you are looking for.
 It works the same in the browser, the VS Code extension and the desktop app.
 The static demo has no database, so it does not search descriptions.
 
+![Typing "proj v14" in the scope bar offers project B and milestone v1.4 together](../../images/screenshots/hp_search.png)
+
 ## Set the scope
 
 The scope bar in the top bar sets the team, context and milestone. Type a few

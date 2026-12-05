@@ -11,6 +11,8 @@ drawer, the charts and the keys that work everywhere (global), opens on the one
 you are in, and the arrow keys switch tabs. The complete reference is in
 the [README](../../../README.md#keyboard-shortcuts).
 
+![The cheat sheet on its List tab, with paired keys such as j / k](../../images/screenshots/hp_keys.png)
+
 ## Turn the keys on or off
 
 The keys are on by default. **Keyboard shortcuts (vim-style)** in the cheat

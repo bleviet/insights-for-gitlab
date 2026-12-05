@@ -6,6 +6,8 @@ You will have: a choice of variant, and a map of every page in this folder.
 Insights for GitLab shows the issues of your GitLab projects as charts, a board and a
 table. It comes in three forms. All three show the same dashboard.
 
+![The dashboard: releases, open issues by priority and type, workflow stages and quality signals next to the issue list](../images/screenshots/hp_analytics.png)
+
 ## The three variants
 
 **Web server (Docker).** One server runs on a machine you control. It reads
@@ -21,7 +23,7 @@ yet. You install it from a `.vsix` file from the GitHub releases.
 
 **Desktop app.** A normal program for Windows, macOS and Linux. It lives in
 the system tray, so it keeps the data fresh after you close the window. The
-installers are in the GitHub releases (the latest is `v2026.03`). They are not
+installers are in the [GitHub releases](https://github.com/bleviet/insights-for-gitlab/releases). They are not
 tested on real systems yet, so treat the app as a first test version.
 
 ## Local and Remote profiles

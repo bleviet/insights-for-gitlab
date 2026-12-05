@@ -270,7 +270,7 @@ User and admin documentation for all variants (tutorials, how-to guides, referen
 |---|---|---|
 | Server (Docker) | Node 22 + Hono server with SQLite. The `Dockerfile` builds it | [`apps/server/README.md`](apps/server/README.md) |
 | PWA | A hosted server over HTTPS can be installed from the browser; the app shell is cached, data is not | [Install as an app](#docker-evaluation) |
-| VS Code extension | Dashboard in a webview with an Activity Bar issue tree and a status bar age. A Local profile syncs with your own token into SQLite; a Remote profile shows a hosted server | [`apps/vscode/README.md`](apps/vscode/README.md) |
+| VS Code extension | Dashboard in a webview with an Activity Bar issue tree and a status bar age. A Local profile syncs with your own token into SQLite; a Remote profile shows a hosted server | [`apps/vscode/README.md`](apps/vscode/README.md) (Marketplace page), [`apps/vscode/DEVELOPMENT.md`](apps/vscode/DEVELOPMENT.md) (how it works) |
 | Desktop app | Tauri v2 app (Windows, macOS, Linux) with Local and Remote profiles, tray, and OS keychain | [`apps/desktop/README.md`](apps/desktop/README.md) |
 
 Architecture and rationale: [`docs/architecture/ARCH_Master.md`](docs/architecture/ARCH_Master.md), section 8.
@@ -341,6 +341,7 @@ This CLI allows you to reseed specific projects, delete or reset them, and adjus
 
 For deep technical insights, system architecture, and operational procedures, please refer to the comprehensive guides located in the `docs/guidelines/` directory:
 
+- **[Documentation site](https://bleviet.github.io/insights-for-gitlab/docs/)**: the user guides below as a searchable website, built from `docs/variants` by `docs-site/` (Starlight) and published with the home page.
 - **[Variant documentation (docs/variants/README.md)](docs/variants/README.md)**: Diataxis guide (tutorials, how-to guides, reference, and explanation) for the server, VS Code extension, and desktop app.
 - **[Specs (docs/spec/)](docs/spec/)**: `TSD_Core_TypeScript.md` (engine, store, sync, rule engine), `TSD_Server_Node.md` (hosted server), `TSD_Hosts.md` (VS Code extension and desktop app), and `TSD_Testing.md`.
 - **[Developer Guidelines (docs/guidelines/GUIDE_Developer.md)](docs/guidelines/GUIDE_Developer.md)**: Details the core philosophy, coding standards, and contribution conventions.

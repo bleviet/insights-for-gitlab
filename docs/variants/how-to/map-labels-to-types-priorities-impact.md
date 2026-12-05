@@ -6,6 +6,8 @@ follow their own GitLab labels.
 This solves: adding, changing and ordering the rows for types, priorities and
 impact, and saying which labels belong to each row.
 
+![Rule editing: the Open mix rules open next to the chart, with a live count per priority](../../images/screenshots/hp_rule_edit.png)
+
 Words used here. A **row** is one named entry, such as the type `Bug`. A **label
 matcher** is one entry in a row that says which labels belong to it. **First
 match wins** means Insights checks the rows from top to bottom and an issue gets

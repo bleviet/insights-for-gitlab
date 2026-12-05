@@ -42,12 +42,24 @@ jobs:
           mkdir -p docs/demo
           cp -R packages/ui/dist-demo/. docs/demo/
 
+      # The documentation site (Starlight, from docs/variants), served at /docs/.
+      - name: Build the documentation site
+        run: |
+          npm ci --prefix docs-site
+          npm run build --prefix docs-site
+
       - uses: actions/configure-pages@v5
 
       - uses: actions/jekyll-build-pages@v1
         with:
           source: ./docs
           destination: ./_site
+
+      # Added after Jekyll: it would skip Astro's _astro/ folder. Jekyll's output is owned by root.
+      - name: Add the documentation site at /docs/
+        run: |
+          sudo mkdir -p _site/docs
+          sudo cp -R docs-site/dist/. _site/docs/
 
       - uses: actions/upload-pages-artifact@v3
         with:

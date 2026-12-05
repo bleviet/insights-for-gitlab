@@ -7,7 +7,7 @@ At the end you will have: the desktop app installed, a Local profile that syncs
 your GitLab projects, a first sync done, and a feel for how the app behaves
 when you close the window.
 
-Status: the installers are in the GitHub releases (the latest is `v2026.03`),
+Status: the installers are in the [GitHub releases](https://github.com/bleviet/insights-for-gitlab/releases),
 and the released installers themselves are untested. An automated test runs a
 debug build on Linux. The tray, close-to-tray, and background sync while the
 window is hidden are not tested on any system. The keychain and the updater are

@@ -1,7 +1,7 @@
 # Technical Specification: Standalone Hosts (VS Code Extension and Desktop App)
 
 **Status:** Implemented and unit-tested; the desktop app has not been run as an installed product (see section 8)  
-**Scope:** `apps/vscode` and `apps/desktop`: profiles, storage layout, locks, and the security model. Per-app detail is in `apps/vscode/README.md` and `apps/desktop/README.md`; rationale is in `docs/architecture/ARCH_Master.md`, sections 8.3, 8.6, 8.7, and 8.9.
+**Scope:** `apps/vscode` and `apps/desktop`: profiles, storage layout, locks, and the security model. Per-app detail is in `apps/vscode/DEVELOPMENT.md` and `apps/desktop/README.md`; rationale is in `docs/architecture/ARCH_Master.md`, sections 8.3, 8.6, 8.7, and 8.9.
 
 ## 1. Common model
 
