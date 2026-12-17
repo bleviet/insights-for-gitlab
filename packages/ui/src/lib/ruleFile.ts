@@ -16,14 +16,9 @@ export function ruleNameFromFile(fileName: string): string {
     .replace(/-+$/, "");
 }
 
-/** Saves through the host's file dialog when it has one (webviews cannot download), else as a browser download. */
-export async function downloadTextFile(fileName: string, text: string, mimeType = "text/yaml"): Promise<void> {
-  const saveTextFile = getHost()?.capabilities.saveTextFile;
-  if (saveTextFile) {
-    await saveTextFile(fileName, text);
-    return;
-  }
-  const url = URL.createObjectURL(new Blob([text], { type: mimeType }));
+/** Saves `blob` as a browser download. */
+export function saveBlob(fileName: string, blob: Blob): void {
+  const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
   link.download = fileName;
@@ -31,4 +26,14 @@ export async function downloadTextFile(fileName: string, text: string, mimeType 
   link.click();
   link.remove();
   URL.revokeObjectURL(url);
+}
+
+/** Saves through the host's file dialog when it has one (webviews cannot download), else as a browser download. */
+export async function downloadTextFile(fileName: string, text: string, mimeType = "text/yaml"): Promise<void> {
+  const saveTextFile = getHost()?.capabilities.saveTextFile;
+  if (saveTextFile) {
+    await saveTextFile(fileName, text);
+    return;
+  }
+  saveBlob(fileName, new Blob([text], { type: mimeType }));
 }

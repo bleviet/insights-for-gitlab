@@ -361,6 +361,7 @@ export const issueDetail = obj({
   title: str,
   state: str,
   web_url: orNull(str),
+  description: str,
   description_html: str,
   author: orNull(gitlabUser),
   assignees: arr(gitlabUser),

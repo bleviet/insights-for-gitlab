@@ -93,3 +93,33 @@ network.
   priority, contexts, milestone, assignee and issue number, and descriptions are
   searched too. There is no fuzzy matching.
 - Results are capped at 100 issues per call, and the search text at 500 characters.
+
+## Export one issue for an assistant
+
+The MCP server above gives an assistant your synced data. When you want to hand
+one issue, with its comments, to an assistant (or paste it into a chat), use the
+export buttons in the issue drawer, under the GitLab facts:
+
+- **Copy for AI** puts the issue on the clipboard as Markdown.
+- **Download for AI** saves it as a file.
+
+The document has front matter (reference, title, state, URL, author, assignees,
+labels, milestone, dates), the description as the raw Markdown you would see in
+the editor, all comments oldest first (older pages are loaded first), the
+history of system notes, child items, linked items, and the merge requests and
+branches of the Development section. Child items come from the synced dataset;
+the document says how many are not in it.
+
+Images:
+
+- **In the browser**, Download for AI saves a `.zip` with the Markdown and the
+  uploaded images in `attachments/`, and the Markdown points at them. An image
+  that cannot be loaded stays an absolute GitLab link.
+- **Copy for AI**, and **in the desktop app and the VS Code extension**, keep
+  images as absolute GitLab links and save only the Markdown, because those
+  windows cannot save binary files. An assistant can open the links only when it
+  is signed in to GitLab.
+
+The export reads the issue from GitLab when you click, so it needs the same
+access as the drawer (a connected account or server token). A server older than
+this feature does not send the raw description; the document then says so.

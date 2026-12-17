@@ -126,6 +126,8 @@ export interface IssueDetail {
   title: string;
   state: string;
   web_url: string | null;
+  /** Raw Markdown; "" when there is none. */
+  description: string;
   description_html: string;
   author: GitLabUser | null;
   assignees: GitLabUser[];

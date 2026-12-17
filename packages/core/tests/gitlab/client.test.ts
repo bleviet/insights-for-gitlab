@@ -584,6 +584,7 @@ describe("live issue operations", () => {
               state: "opened",
               webUrl: "https://x/12",
               confidential: false,
+              description: "hi",
               descriptionHtml: "<p>hi</p>",
               createdAt: "2025-01-01T00:00:00Z",
               updatedAt: "2025-01-02T00:00:00Z",
@@ -668,6 +669,7 @@ describe("live issue operations", () => {
     expect(detail).toMatchObject({
       project_id: 7,
       iid: 12,
+      description: "hi",
       description_html: "<p>hi</p>",
       labels: [{ name: "bug", color: "#f00", text_color: "#fff" }],
       milestone: "v1",

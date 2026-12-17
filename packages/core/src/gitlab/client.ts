@@ -102,6 +102,7 @@ query($ids: [ID!], $iid: String!) {
         state
         webUrl
         confidential
+        description
         descriptionHtml
         createdAt
         updatedAt
@@ -1936,6 +1937,7 @@ export class GitLabClient {
       title: this.str(issue, "title"),
       state: this.str(issue, "state"),
       web_url: firstString(issue.webUrl),
+      description: firstString(issue.description) ?? "",
       description_html: firstString(issue.descriptionHtml) ?? "",
       author: this.parseOptionalUser(issue.author),
       assignees: this.nodes(issue.assignees).map((user) => this.parseUser(user)),

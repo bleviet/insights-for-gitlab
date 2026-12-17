@@ -1276,6 +1276,7 @@ export class MockGitLab {
                 state: issue.state,
                 webUrl: `${this.url}/${project.path}/-/issues/${issue.iid}`,
                 confidential: issue.confidential,
+                description: issue.description,
                 descriptionHtml: issue.description === null ? null : `<p>${issue.description}</p>`,
                 createdAt: gqlTime(issue.createdAt),
                 updatedAt: gqlTime(issue.updatedAt),

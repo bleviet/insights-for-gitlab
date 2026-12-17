@@ -145,6 +145,7 @@ import {
   WeightEditor,
 } from "./IssueEditors";
 import { PanelBadge } from "./charts/PanelBadge";
+import { IssueExportActions } from "./IssueExportActions";
 import { IssueHostActions } from "./IssueHostActions";
 import { ConnectForm, useGitLabAccount, type GitLabAccount } from "./GitLabConnect";
 import { LabelPill } from "./LabelPill";
@@ -2484,6 +2485,7 @@ function IssueGitLab({
               </>
             )}
           </dl>
+          <IssueExportActions detail={detail} issue={issue} issues={issues} />
           {assigneeNotice && <p className="issue-drawer-dim">{assigneeNotice}</p>}
           {editError && (
             <p className="issue-drawer-dim">

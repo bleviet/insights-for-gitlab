@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { IssueDrawer } from "../../components/IssueDrawer";
+import { setHost, type InsightsHost } from "../host";
 import type { IssueDetail, IssueItem, IssueMergeRequest } from "../types";
 
 const mermaidInitialize = vi.fn();
@@ -1314,6 +1315,175 @@ describe("IssueDrawer", () => {
 
       fireEvent.keyDown(handle, { key: "Home" });
       expect(handle).toHaveAttribute("aria-valuenow", "560");
+    });
+  });
+
+  describe("export for an AI assistant", () => {
+    const SECRET = "0123456789abcdef0123456789abcdef";
+    const exportNote = (id: number, body: string, createdAt: string) => ({
+      id: `n${id}`,
+      note_id: id,
+      discussion_id: `d${id}`,
+      author: { name: "Bo", username: "bo", avatar_url: null, web_url: null },
+      body,
+      body_html: `<p>${body}</p>`,
+      system: false,
+      created_at: createdAt,
+      can_edit: false,
+    });
+    const UPLOAD_ROUTE = `GET /api/gitlab/projects/3/uploads/${SECRET}/a.png`;
+    const withUpload = () =>
+      makeDetail({
+        description: `Steps ![s](/uploads/${SECRET}/a.png)`,
+        notes: [exportNote(1, "Reproduced on Safari 17", "2026-01-03T00:00:00Z")],
+      });
+    const createObjectURL = vi.fn((_blob: Blob) => "blob:export");
+    const originalCreate = URL.createObjectURL;
+    const originalRevoke = URL.revokeObjectURL;
+    const decoder = new TextDecoder("latin1");
+
+    beforeEach(() => {
+      createObjectURL.mockClear();
+      URL.createObjectURL = createObjectURL;
+      URL.revokeObjectURL = vi.fn();
+      vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    });
+    afterEach(() => {
+      URL.createObjectURL = originalCreate;
+      URL.revokeObjectURL = originalRevoke;
+      vi.restoreAllMocks();
+      setHost(null);
+      Reflect.deleteProperty(navigator, "clipboard");
+    });
+
+    const readBlob = (blob: Blob): Promise<string> =>
+      new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(decoder.decode(reader.result as ArrayBuffer));
+        reader.onerror = () => reject(reader.error);
+        reader.readAsArrayBuffer(blob);
+      });
+    const savedBytes = async (): Promise<string> => {
+      const blob = createObjectURL.mock.calls[0]?.[0];
+      if (!blob) throw new Error("nothing was saved");
+      return readBlob(blob);
+    };
+    const stubUpload = () => ({
+      [UPLOAD_ROUTE]: () => new Response(new Uint8Array([137, 80, 78, 71]), { status: 200 }),
+    });
+
+    it("copies the issue as Markdown", async () => {
+      const writeText = vi.fn(async () => {});
+      Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+      mockFetch({ [DETAIL_ROUTE]: () => jsonResponse(withUpload()) });
+      renderDrawer();
+
+      fireEvent.click(await screen.findByRole("button", { name: /Copy for AI/ }));
+
+      await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
+      const text = String((writeText.mock.calls[0] as unknown[])[0]);
+      expect(text).toContain("# Login fails on Safari (#7)");
+      expect(text).toContain("Reproduced on Safari 17");
+      expect(text).toContain(`![s](https://gitlab.example.com/g/p/uploads/${SECRET}/a.png)`);
+      expect(await screen.findByText("Copied")).toBeInTheDocument();
+    });
+
+    it("starts the clipboard write inside the click when ClipboardItem exists", async () => {
+      const write = vi.fn(async (_items: unknown[]) => {});
+      class FakeItem {
+        constructor(readonly data: Record<string, Promise<Blob>>) {}
+      }
+      vi.stubGlobal("ClipboardItem", FakeItem);
+      Object.defineProperty(navigator, "clipboard", { value: { write }, configurable: true });
+      mockFetch({ [DETAIL_ROUTE]: () => jsonResponse(withUpload()) });
+      renderDrawer();
+
+      const button = await screen.findByRole("button", { name: /Copy for AI/ });
+      fireEvent.click(button);
+
+      expect(write).toHaveBeenCalledTimes(1);
+      const item = (write.mock.calls[0] as unknown[][])[0]?.[0] as FakeItem;
+      const blob = await item.data["text/plain"];
+      expect(blob && (await readBlob(blob))).toContain("# Login fails on Safari (#7)");
+      expect(await screen.findByText("Copied")).toBeInTheDocument();
+    });
+
+    it("says so when the clipboard is not available", async () => {
+      mockFetch({ [DETAIL_ROUTE]: () => jsonResponse(withUpload()) });
+      renderDrawer();
+
+      fireEvent.click(await screen.findByRole("button", { name: /Copy for AI/ }));
+
+      expect(await screen.findByText("Copying is not available here.")).toBeInTheDocument();
+    });
+
+    it("pages older notes in before the newer ones", async () => {
+      const writeText = vi.fn(async () => {});
+      Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+      const fetchMock = mockFetch({
+        [DETAIL_ROUTE]: () =>
+          jsonResponse(
+            makeDetail({
+              notes: [exportNote(2, "newer note", "2026-01-04T00:00:00Z")],
+              notes_truncated: true,
+              notes_cursor: "c1",
+            }),
+          ),
+        "GET /api/gitlab/projects/3/issues/7/notes?before=c1": () =>
+          jsonResponse({ notes: [exportNote(1, "older note", "2026-01-03T00:00:00Z")], notes_truncated: false, notes_cursor: null }),
+      });
+      renderDrawer();
+
+      fireEvent.click(await screen.findByRole("button", { name: /Copy for AI/ }));
+
+      await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
+      const text = String((writeText.mock.calls[0] as unknown[])[0]);
+      expect(text.indexOf("older note")).toBeGreaterThan(-1);
+      expect(text.indexOf("older note")).toBeLessThan(text.indexOf("newer note"));
+      expect(fetchMock).toHaveBeenCalledWith("/api/gitlab/projects/3/issues/7/notes?before=c1", expect.anything());
+    });
+
+    it("downloads a zip with the Markdown and the uploads when there is no host", async () => {
+      mockFetch({ [DETAIL_ROUTE]: () => jsonResponse(withUpload()), ...stubUpload() });
+      renderDrawer();
+
+      fireEvent.click(await screen.findByRole("button", { name: /Download for AI/ }));
+
+      await waitFor(() => expect(createObjectURL).toHaveBeenCalledTimes(1));
+      const bytes = await savedBytes();
+      expect(bytes.startsWith("PK")).toBe(true);
+      expect(bytes).toContain("issue-7-login-fails-on-safari.md");
+      expect(bytes).toContain("attachments/01234567-a.png");
+      expect(bytes).toContain("Steps ![s](attachments/01234567-a.png)");
+    });
+
+    it("keeps an upload that could not be fetched as an absolute link", async () => {
+      mockFetch({
+        [DETAIL_ROUTE]: () => jsonResponse(withUpload()),
+        [UPLOAD_ROUTE]: () => new Response("nope", { status: 404 }),
+      });
+      renderDrawer();
+
+      fireEvent.click(await screen.findByRole("button", { name: /Download for AI/ }));
+
+      await waitFor(() => expect(createObjectURL).toHaveBeenCalledTimes(1));
+      const bytes = await savedBytes();
+      expect(bytes).not.toContain("PK");
+      expect(bytes).toContain(`![s](https://gitlab.example.com/g/p/uploads/${SECRET}/a.png)`);
+    });
+
+    it("saves a plain Markdown file through the host without fetching uploads", async () => {
+      const saveTextFile = vi.fn(async (_name: string, _text: string) => true);
+      setHost({ kind: "vscode", capabilities: { saveTextFile } } as unknown as InsightsHost);
+      mockFetch({ [DETAIL_ROUTE]: () => jsonResponse(withUpload()) });
+      renderDrawer();
+
+      fireEvent.click(await screen.findByRole("button", { name: /Download for AI/ }));
+
+      await waitFor(() => expect(saveTextFile).toHaveBeenCalledTimes(1));
+      expect(saveTextFile.mock.calls[0]?.[0]).toBe("issue-7-login-fails-on-safari.md");
+      expect(saveTextFile.mock.calls[0]?.[1]).toContain(`![s](https://gitlab.example.com/g/p/uploads/${SECRET}/a.png)`);
+      expect(createObjectURL).not.toHaveBeenCalled();
     });
   });
 });
