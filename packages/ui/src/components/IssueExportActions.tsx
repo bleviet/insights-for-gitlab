@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Check, Download, Sparkles } from "lucide-react";
+import { Check, Copy, Download } from "lucide-react";
 import { fetchIssueAttachment, fetchIssueNotesBefore } from "../lib/api";
 import { attachmentKey, buildIssueMarkdown, exportFileBase, findUploads } from "../lib/issueExport";
 import { prependNotes } from "../lib/activity";
@@ -102,8 +102,8 @@ export function IssueExportActions({ detail, issue, issues }: IssueExportActions
         disabled={busy !== null}
         onClick={() => void copy()}
       >
-        {copied ? <Check size={12} aria-hidden="true" /> : <Sparkles size={12} aria-hidden="true" />}
-        <span>{busy === "copy" ? "Copying…" : copied ? "Copied" : "Copy for AI"}</span>
+        {copied ? <Check size={12} aria-hidden="true" /> : <Copy size={12} aria-hidden="true" />}
+        <span>{busy === "copy" ? "Copying…" : copied ? "Copied" : "Copy issue details"}</span>
       </button>
       <button
         type="button"
@@ -112,7 +112,7 @@ export function IssueExportActions({ detail, issue, issues }: IssueExportActions
         onClick={() => void download()}
       >
         <Download size={12} aria-hidden="true" />
-        <span>{busy === "download" ? "Preparing…" : "Download for AI"}</span>
+        <span>{busy === "download" ? "Preparing…" : "Download issue details"}</span>
       </button>
       {error && (
         <span className="settings-error-text" role="alert">

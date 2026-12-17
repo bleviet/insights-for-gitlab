@@ -44,7 +44,7 @@ not changed for this. Consequences:
 - `createBranch` does not exist on desktop, so the UI offers no branch action.
   `saveTextFile` (rule export) asks the Rust `save_text_file` command, which
   opens the save dialog itself; the WebView never supplies a path.
-  `saveFolder` (Download for AI) asks the `save_folder` command, which opens a
+  `saveFolder` (Download issue details) asks the `save_folder` command, which opens a
   folder picker and writes `<picked>/<folder name>/` with the files; it checks
   the names again (`src/folder.rs`) so nothing is written outside that folder.
 

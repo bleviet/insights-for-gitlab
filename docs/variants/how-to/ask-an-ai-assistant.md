@@ -100,8 +100,8 @@ The MCP server above gives an assistant your synced data. When you want to hand
 one issue, with its comments, to an assistant (or paste it into a chat), use the
 export buttons in the issue drawer, under the GitLab facts:
 
-- **Copy for AI** puts the issue on the clipboard as Markdown.
-- **Download for AI** saves the issue as a folder.
+- **Copy issue details** puts the issue on the clipboard as Markdown.
+- **Download issue details** saves the issue as a folder.
 
 The document has front matter (reference, title, state, URL, author, assignees,
 labels, milestone, dates), the description as the raw Markdown you would see in
@@ -128,7 +128,7 @@ Where the folder goes:
 - **Other browsers (Firefox, Safari):** you get `<name>.zip` that unzips to the
   same folder.
 
-**Copy for AI** keeps uploads as absolute GitLab links, because the clipboard
+**Copy issue details** keeps uploads as absolute GitLab links, because the clipboard
 holds text only. An assistant can open the links only when it is signed in to
 GitLab.
 

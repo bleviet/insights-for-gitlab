@@ -1318,7 +1318,7 @@ describe("IssueDrawer", () => {
     });
   });
 
-  describe("export for an AI assistant", () => {
+  describe("issue details export", () => {
     const SECRET = "0123456789abcdef0123456789abcdef";
     const exportNote = (id: number, body: string, createdAt: string) => ({
       id: `n${id}`,
@@ -1378,7 +1378,7 @@ describe("IssueDrawer", () => {
       mockFetch({ [DETAIL_ROUTE]: () => jsonResponse(withUpload()) });
       renderDrawer();
 
-      fireEvent.click(await screen.findByRole("button", { name: /Copy for AI/ }));
+      fireEvent.click(await screen.findByRole("button", { name: /Copy issue details/ }));
 
       await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
       const text = String((writeText.mock.calls[0] as unknown[])[0]);
@@ -1398,7 +1398,7 @@ describe("IssueDrawer", () => {
       mockFetch({ [DETAIL_ROUTE]: () => jsonResponse(withUpload()) });
       renderDrawer();
 
-      const button = await screen.findByRole("button", { name: /Copy for AI/ });
+      const button = await screen.findByRole("button", { name: /Copy issue details/ });
       fireEvent.click(button);
 
       expect(write).toHaveBeenCalledTimes(1);
@@ -1412,7 +1412,7 @@ describe("IssueDrawer", () => {
       mockFetch({ [DETAIL_ROUTE]: () => jsonResponse(withUpload()) });
       renderDrawer();
 
-      fireEvent.click(await screen.findByRole("button", { name: /Copy for AI/ }));
+      fireEvent.click(await screen.findByRole("button", { name: /Copy issue details/ }));
 
       expect(await screen.findByText("Copying is not available here.")).toBeInTheDocument();
     });
@@ -1434,7 +1434,7 @@ describe("IssueDrawer", () => {
       });
       renderDrawer();
 
-      fireEvent.click(await screen.findByRole("button", { name: /Copy for AI/ }));
+      fireEvent.click(await screen.findByRole("button", { name: /Copy issue details/ }));
 
       await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
       const text = String((writeText.mock.calls[0] as unknown[])[0]);
@@ -1447,7 +1447,7 @@ describe("IssueDrawer", () => {
       mockFetch({ [DETAIL_ROUTE]: () => jsonResponse(withUpload()), ...stubUpload() });
       renderDrawer();
 
-      fireEvent.click(await screen.findByRole("button", { name: /Download for AI/ }));
+      fireEvent.click(await screen.findByRole("button", { name: /Download issue details/ }));
 
       await waitFor(() => expect(createObjectURL).toHaveBeenCalledTimes(1));
       const bytes = await savedBytes();
@@ -1466,7 +1466,7 @@ describe("IssueDrawer", () => {
       });
       renderDrawer();
 
-      fireEvent.click(await screen.findByRole("button", { name: /Download for AI/ }));
+      fireEvent.click(await screen.findByRole("button", { name: /Download issue details/ }));
 
       await waitFor(() => expect(createObjectURL).toHaveBeenCalledTimes(1));
       const bytes = await savedBytes();
@@ -1482,7 +1482,7 @@ describe("IssueDrawer", () => {
       });
       renderDrawer();
 
-      fireEvent.click(await screen.findByRole("button", { name: /Download for AI/ }));
+      fireEvent.click(await screen.findByRole("button", { name: /Download issue details/ }));
 
       await waitFor(() => expect(createObjectURL).toHaveBeenCalledTimes(1));
       const bytes = await savedBytes();
@@ -1497,7 +1497,7 @@ describe("IssueDrawer", () => {
       mockFetch({ [DETAIL_ROUTE]: () => jsonResponse(withUpload()), ...stubUpload() });
       renderDrawer();
 
-      fireEvent.click(await screen.findByRole("button", { name: /Download for AI/ }));
+      fireEvent.click(await screen.findByRole("button", { name: /Download issue details/ }));
 
       await waitFor(() => expect(saveFolder).toHaveBeenCalledTimes(1));
       const [name, files] = saveFolder.mock.calls[0] ?? [];
@@ -1530,7 +1530,7 @@ describe("IssueDrawer", () => {
         mockFetch({ [DETAIL_ROUTE]: () => jsonResponse(withUpload()), ...stubUpload() });
         renderDrawer();
 
-        fireEvent.click(await screen.findByRole("button", { name: /Download for AI/ }));
+        fireEvent.click(await screen.findByRole("button", { name: /Download issue details/ }));
 
         await waitFor(() => expect(written).toHaveLength(2));
         expect(picker).toHaveBeenCalledWith({ mode: "readwrite" });
@@ -1550,10 +1550,10 @@ describe("IssueDrawer", () => {
         const fetchMock = mockFetch({ [DETAIL_ROUTE]: () => jsonResponse(withUpload()), ...stubUpload() });
         renderDrawer();
 
-        fireEvent.click(await screen.findByRole("button", { name: /Download for AI/ }));
+        fireEvent.click(await screen.findByRole("button", { name: /Download issue details/ }));
 
         await waitFor(() => expect(picker).toHaveBeenCalledTimes(1));
-        await screen.findByRole("button", { name: /Download for AI/ });
+        await screen.findByRole("button", { name: /Download issue details/ });
         expect(screen.queryByRole("alert")).toBeNull();
         expect(written).toEqual([]);
         expect(createObjectURL).not.toHaveBeenCalled();
