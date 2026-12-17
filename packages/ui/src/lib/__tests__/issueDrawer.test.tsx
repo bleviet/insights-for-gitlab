@@ -1331,7 +1331,7 @@ describe("IssueDrawer", () => {
       created_at: createdAt,
       can_edit: false,
     });
-    const UPLOAD_ROUTE = `GET /api/gitlab/projects/3/uploads/${SECRET}/a.png`;
+    const UPLOAD_ROUTE = `GET /api/gitlab/projects/3/uploads/${SECRET}/a.png?download=1`;
     const withUpload = () =>
       makeDetail({
         description: `Steps ![s](/uploads/${SECRET}/a.png)`,
@@ -1443,7 +1443,7 @@ describe("IssueDrawer", () => {
       expect(fetchMock).toHaveBeenCalledWith("/api/gitlab/projects/3/issues/7/notes?before=c1", expect.anything());
     });
 
-    it("downloads a zip with the Markdown and the uploads when there is no host", async () => {
+    it("downloads a zip with the issue folder and every upload when nothing better exists", async () => {
       mockFetch({ [DETAIL_ROUTE]: () => jsonResponse(withUpload()), ...stubUpload() });
       renderDrawer();
 
@@ -1452,9 +1452,27 @@ describe("IssueDrawer", () => {
       await waitFor(() => expect(createObjectURL).toHaveBeenCalledTimes(1));
       const bytes = await savedBytes();
       expect(bytes.startsWith("PK")).toBe(true);
-      expect(bytes).toContain("issue-7-login-fails-on-safari.md");
-      expect(bytes).toContain("attachments/01234567-a.png");
+      expect(bytes).toContain("issue-7-login-fails-on-safari/issue-7-login-fails-on-safari.md");
+      expect(bytes).toContain("issue-7-login-fails-on-safari/attachments/01234567-a.png");
       expect(bytes).toContain("Steps ![s](attachments/01234567-a.png)");
+    });
+
+    it("bundles a file that is not an image", async () => {
+      const pdf = `GET /api/gitlab/projects/3/uploads/${SECRET}/spec.pdf?download=1`;
+      mockFetch({
+        [DETAIL_ROUTE]: () =>
+          jsonResponse(makeDetail({ description: `See [spec](/uploads/${SECRET}/spec.pdf)`, notes: [] })),
+        [pdf]: () => new Response("%PDF-1.4", { status: 200 }),
+      });
+      renderDrawer();
+
+      fireEvent.click(await screen.findByRole("button", { name: /Download for AI/ }));
+
+      await waitFor(() => expect(createObjectURL).toHaveBeenCalledTimes(1));
+      const bytes = await savedBytes();
+      expect(bytes).toContain("attachments/01234567-spec.pdf");
+      expect(bytes).toContain("%PDF-1.4");
+      expect(bytes).toContain("See [spec](attachments/01234567-spec.pdf)");
     });
 
     it("keeps an upload that could not be fetched as an absolute link", async () => {
@@ -1468,22 +1486,79 @@ describe("IssueDrawer", () => {
 
       await waitFor(() => expect(createObjectURL).toHaveBeenCalledTimes(1));
       const bytes = await savedBytes();
-      expect(bytes).not.toContain("PK");
+      expect(bytes).toContain("issue-7-login-fails-on-safari/issue-7-login-fails-on-safari.md");
+      expect(bytes).not.toContain("attachments/");
       expect(bytes).toContain(`![s](https://gitlab.example.com/g/p/uploads/${SECRET}/a.png)`);
     });
 
-    it("saves a plain Markdown file through the host without fetching uploads", async () => {
-      const saveTextFile = vi.fn(async (_name: string, _text: string) => true);
-      setHost({ kind: "vscode", capabilities: { saveTextFile } } as unknown as InsightsHost);
-      mockFetch({ [DETAIL_ROUTE]: () => jsonResponse(withUpload()) });
+    it("saves the folder through the host with the Markdown and the uploads", async () => {
+      const saveFolder = vi.fn(async (_name: string, _files: { path: string; base64: string }[]) => true);
+      setHost({ kind: "vscode", capabilities: { saveFolder } } as unknown as InsightsHost);
+      mockFetch({ [DETAIL_ROUTE]: () => jsonResponse(withUpload()), ...stubUpload() });
       renderDrawer();
 
       fireEvent.click(await screen.findByRole("button", { name: /Download for AI/ }));
 
-      await waitFor(() => expect(saveTextFile).toHaveBeenCalledTimes(1));
-      expect(saveTextFile.mock.calls[0]?.[0]).toBe("issue-7-login-fails-on-safari.md");
-      expect(saveTextFile.mock.calls[0]?.[1]).toContain(`![s](https://gitlab.example.com/g/p/uploads/${SECRET}/a.png)`);
+      await waitFor(() => expect(saveFolder).toHaveBeenCalledTimes(1));
+      const [name, files] = saveFolder.mock.calls[0] ?? [];
+      expect(name).toBe("issue-7-login-fails-on-safari");
+      expect(files?.map((f) => f.path)).toEqual(["issue-7-login-fails-on-safari.md", "attachments/01234567-a.png"]);
+      expect(atob(files?.[0]?.base64 ?? "")).toContain("Steps ![s](attachments/01234567-a.png)");
+      expect(files?.[1]?.base64).toBe(btoa(String.fromCharCode(137, 80, 78, 71)));
       expect(createObjectURL).not.toHaveBeenCalled();
+    });
+
+    describe("with a directory picker", () => {
+      const written: { path: string; text: string }[] = [];
+      const directory = (path: string): unknown => ({
+        getDirectoryHandle: async (name: string) => directory(`${path}${name}/`),
+        getFileHandle: async (name: string) => ({
+          createWritable: async () => ({
+            write: async (data: Uint8Array) => void written.push({ path: `${path}${name}`, text: decoder.decode(data) }),
+            close: async () => {},
+          }),
+        }),
+      });
+      afterEach(() => {
+        written.length = 0;
+        Reflect.deleteProperty(window, "showDirectoryPicker");
+      });
+
+      it("writes the folder into the chosen directory", async () => {
+        const picker = vi.fn(async () => directory("/"));
+        Object.defineProperty(window, "showDirectoryPicker", { value: picker, configurable: true });
+        mockFetch({ [DETAIL_ROUTE]: () => jsonResponse(withUpload()), ...stubUpload() });
+        renderDrawer();
+
+        fireEvent.click(await screen.findByRole("button", { name: /Download for AI/ }));
+
+        await waitFor(() => expect(written).toHaveLength(2));
+        expect(picker).toHaveBeenCalledWith({ mode: "readwrite" });
+        expect(written.map((f) => f.path)).toEqual([
+          "/issue-7-login-fails-on-safari/issue-7-login-fails-on-safari.md",
+          "/issue-7-login-fails-on-safari/attachments/01234567-a.png",
+        ]);
+        expect(written[0]?.text).toContain("Steps ![s](attachments/01234567-a.png)");
+        expect(createObjectURL).not.toHaveBeenCalled();
+      });
+
+      it("does nothing, and fetches nothing, when the picker is cancelled", async () => {
+        const picker = vi.fn(async () => {
+          throw new DOMException("cancelled", "AbortError");
+        });
+        Object.defineProperty(window, "showDirectoryPicker", { value: picker, configurable: true });
+        const fetchMock = mockFetch({ [DETAIL_ROUTE]: () => jsonResponse(withUpload()), ...stubUpload() });
+        renderDrawer();
+
+        fireEvent.click(await screen.findByRole("button", { name: /Download for AI/ }));
+
+        await waitFor(() => expect(picker).toHaveBeenCalledTimes(1));
+        await screen.findByRole("button", { name: /Download for AI/ });
+        expect(screen.queryByRole("alert")).toBeNull();
+        expect(written).toEqual([]);
+        expect(createObjectURL).not.toHaveBeenCalled();
+        expect(fetchMock).not.toHaveBeenCalledWith(expect.stringContaining("/uploads/"), expect.anything());
+      });
     });
   });
 });

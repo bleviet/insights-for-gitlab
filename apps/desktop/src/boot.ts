@@ -41,6 +41,7 @@ const HOST_METHOD_NAMES = [
   "validateGitLab",
   "discoverProjects",
   "saveTextFile",
+  "saveFolder",
   "openExternal",
 ] as const;
 const NO_PROFILE_MESSAGE = "No connection is configured yet. Add one from the profile menu.";
@@ -157,6 +158,7 @@ export function createDesktop(env: DesktopEnv): Desktop {
         manager,
         fetch: env.fetch,
         saveTextFile: (fileName, text) => call<boolean>(invoke, "save_text_file", { fileName, text }),
+        saveFolder: (folderName, files) => call<boolean>(invoke, "save_folder", { folderName, files }),
         openExternal: env.openExternal,
       }),
     );
@@ -191,7 +193,7 @@ export function createDesktop(env: DesktopEnv): Desktop {
     return handleRpcRequest(handlers, request);
   }
 
-  const host = createBridgeHost(loopback.transport.rpc, { kind: "desktop", saveTextFile: true, openExternal: true });
+  const host = createBridgeHost(loopback.transport.rpc, { kind: "desktop", saveTextFile: true, saveFolder: true, openExternal: true });
 
   const trayTimer = setInterval(() => {
     if (trayState.kind === "idle") pushTray();

@@ -46,6 +46,7 @@ describe("bootHost", () => {
     expect(getHost()?.kind).toBe("vscode");
     expect(getHost()?.capabilities.createBranch).toBeTypeOf("function");
     expect(getHost()?.capabilities.saveTextFile).toBeTypeOf("function");
+    expect(getHost()?.capabilities.saveFolder).toBeTypeOf("function");
 
     const pending = getTransport().fetchDashboard();
     expect(postMessage).toHaveBeenCalledWith(

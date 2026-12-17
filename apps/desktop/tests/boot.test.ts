@@ -345,6 +345,14 @@ describe("the in-process bridge", () => {
     expect(opened).toEqual(["https://g.example.com/p/-/issues/5"]);
   });
 
+  it("saves an issue folder through the Rust save_folder command", async () => {
+    const desktop = start();
+    const files = [{ path: "attachments/a.pdf", base64: "cGRm" }];
+    expect(await desktop.host.capabilities.saveFolder?.("issue-7", files)).toBe(true);
+    await expect(desktop.host.capabilities.saveFolder?.("../x", files)).rejects.toMatchObject({ status: 422 });
+    expect(rust.savedFolders).toEqual([{ folderName: "issue-7", files }]);
+  });
+
   it("saves a rule export through the Rust save command", async () => {
     const desktop = start();
     expect(await desktop.host.capabilities.saveTextFile?.("default.yaml", "team: x\n")).toBe(true);

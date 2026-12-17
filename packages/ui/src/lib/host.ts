@@ -29,6 +29,11 @@ export interface HostCapabilities {
    * download files. Resolves false when the user cancels.
    */
   saveTextFile?: (fileName: string, text: string) => Promise<boolean>;
+  /**
+   * Asks for a parent folder, creates `folderName` in it and writes the files
+   * (`path` is relative, at most two segments). Resolves false when the user cancels.
+   */
+  saveFolder?: (folderName: string, files: { path: string; base64: string }[]) => Promise<boolean>;
   /** Opens an http(s) link in the system browser; a script-generated link click is not reliably accepted by the hosts. */
   openExternal?: (url: string) => Promise<void>;
 }

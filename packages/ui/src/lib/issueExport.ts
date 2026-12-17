@@ -53,12 +53,20 @@ export function findUploads(markdown: string): UploadRef[] {
   return found;
 }
 
+/** Encodes each path segment so `#`, `?`, `(` and `)` cannot break a Markdown link. */
+function encodePath(path: string): string {
+  return path
+    .split("/")
+    .map((part) => encodeURIComponent(part).replace(/[()]/g, (c) => (c === "(" ? "%28" : "%29")))
+    .join("/");
+}
+
 function rewriteUploads(markdown: string, projectUrl: string | null, attachments: Map<string, string> | undefined): string {
   return markdown.replace(LINK_TARGET, (whole, prefix: string, url: string) => {
     const upload = parseUpload(url);
     if (!upload) return whole;
     const attachment = attachments?.get(attachmentKey(upload.secret, upload.filename));
-    if (attachment !== undefined) return `${prefix}${encodeURI(attachment)}`;
+    if (attachment !== undefined) return `${prefix}${encodePath(attachment)}`;
     if (url.startsWith("/uploads/") && projectUrl) return `${prefix}${projectUrl}${url}`;
     return whole;
   });

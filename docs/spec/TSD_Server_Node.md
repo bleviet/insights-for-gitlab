@@ -44,7 +44,7 @@ The contract suite (`packages/contract`) pins the API. Additions over the earlie
 | `GET /api/gitlab/me` | The account of the user's token (`GitLabUser`). Needs `X-GitLab-Token`; no fallback (section 6) |
 | `GET /api/gitlab/todos` | The user's pending to-dos (section 6). Needs `X-GitLab-Token`; no fallback |
 | `POST /api/gitlab/todos/{id}/done` | Marks one to-do as done. Needs `X-GitLab-Token`; no fallback |
-| `GET /api/gitlab/projects/{id}/issues/{iid}`, `.../labels`, `.../templates/issues`, `.../templates/issues/{key}`, `.../uploads/{secret}/{filename}` | Live reads (section 6) |
+| `GET /api/gitlab/projects/{id}/issues/{iid}`, `.../labels`, `.../templates/issues`, `.../templates/issues/{key}`, `.../uploads/{secret}/{filename}` (images only; with `?download=1` any type, served as an `application/octet-stream` attachment for saving an issue export) | Live reads (section 6) |
 | `POST /api/gitlab/projects/{id}/issues`, `POST .../issues/{iid}/notes`, `PUT .../labels` | Writes; need a user token. Labels are sent as given; GitLab decides how several labels of one scope are handled |
 | `GET .../issues/{iid}/notes?before=` | Live read: the page of notes before a cursor (section 6) |
 | `POST .../issues/{iid}/discussions/{discussion_id}/notes`, `PUT .../issues/{iid}/notes/{note_id}`, `DELETE .../issues/{iid}/notes/{note_id}` | Reply to a thread, edit and delete a note; need a user token (section 6) |

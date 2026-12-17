@@ -387,6 +387,14 @@ export function createLocalHandlers(
       return { base64: toBase64(content), contentType: mediaType };
     },
 
+    fetchIssueAttachment: async (projectId, secret, filename, userToken) => {
+      const pid = positiveId(projectId, "The project id");
+      const [key, name] = [uploadSecret(secret), uploadFilename(filename)];
+      const gitlab = client(userToken);
+      const { content } = await mapped(() => gitlab.downloadUpload(pid, key, name));
+      return { base64: toBase64(content), contentType: "application/octet-stream" };
+    },
+
     fetchProjectLabels: async (projectId, userToken) => {
       const pid = positiveId(projectId, "The project id");
       const gitlab = client(userToken);

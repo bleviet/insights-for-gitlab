@@ -18,7 +18,7 @@ Both hosts run the shared UI (`packages/ui`) and answer its requests through the
 
 **MCP (VS Code only).** The extension contributes `mcpServerDefinitionProviders` (`insightsForGitLab.mcp`, label "Insights for GitLab") and registers `McpProvider` (`apps/vscode/src/mcp.ts`) with `vscode.lm.registerMcpServerDefinitionProvider`. For a Remote profile it returns `<serverUrl>/mcp` without headers. For a Local profile it starts, on first use, an HTTP server on `127.0.0.1` with a random port and path `/mcp`; every request must carry `Authorization: Bearer <secret>`, a random value created per activation and compared in constant time. Requests go to the active Local session's core MCP handler (`LocalSession.mcp`); with no Local profile active the server answers `503`. The provider fires `onDidChangeMcpServerDefinitions` when the active profile changes, and closes the server on dispose. With no profile, no server is offered. The tools are read-only and never call GitLab. The desktop app has no MCP server.
 
-The UI interface for a host is `InsightsHost` (`packages/ui/src/lib/host.ts`): `listProfiles`, `saveProfile`, `deleteProfile`, `activeProfileId`, `switchProfile`, `validateGitLab`, `discoverProjects`, and optional capabilities (`createBranch`, `saveTextFile`, `openExternal`: opens a checked http(s) URL in the system browser). Desktop offers no `createBranch`, so the UI hides it.
+The UI interface for a host is `InsightsHost` (`packages/ui/src/lib/host.ts`): `listProfiles`, `saveProfile`, `deleteProfile`, `activeProfileId`, `switchProfile`, `validateGitLab`, `discoverProjects`, and optional capabilities (`createBranch`, `saveTextFile`, `saveFolder` (Download for AI: the host asks for a parent folder and writes `<parent>/<folderName>/` with the given relative files; false when cancelled), `openExternal`: opens a checked http(s) URL in the system browser). Desktop offers no `createBranch`, so the UI hides it.
 
 ## 2. Profiles
 
@@ -81,6 +81,7 @@ The WebView or webview page is treated as less trusted than the host process: it
 - `secret_*` accept only `token.<profileId>` and `writeToken.<profileId>` keys.
 - `profiles_*` and `profile_remove_data` act on `profiles.json` and `profiles/<id>` only.
 - `save_text_file` opens the save dialog itself; the page supplies a suggested name and text, never a path.
+- `save_folder` opens a folder picker itself; the page supplies a folder name and relative file paths with base64 content. `folder.rs` re-checks them (one or two segments, none empty, `.`, `..`, or containing `/`, `\`, `:` or control characters) before the dialog, so nothing is written outside `<picked>/<folder name>/`. Files are written atomically; files already there are overwritten.
 
 The HTTP scope is deliberately wide because the GitLab and server URLs are user-defined at run time (`https://*:*` is needed for non-default ports). A script that runs in the WebView could therefore request any URL; the mitigations are that the WebView loads only bundled UI code, the CSP allows only `'self'` scripts, and the UI sanitizes GitLab HTML. The app README names this as the main attack surface.
 

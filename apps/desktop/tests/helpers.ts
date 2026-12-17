@@ -57,6 +57,7 @@ export class FakeRust {
   readonly trayTexts: string[] = [];
   readonly removedProfiles: string[] = [];
   readonly saved: { fileName: string; text: string }[] = [];
+  readonly savedFolders: { folderName: string; files: unknown[] }[] = [];
   profilesFile: string | null = null;
   saveResult = true;
   readonly dataDir: string;
@@ -172,6 +173,9 @@ export class FakeRust {
         return null;
       case "save_text_file":
         this.saved.push({ fileName: args.fileName as string, text: args.text as string });
+        return this.saveResult;
+      case "save_folder":
+        this.savedFolders.push({ folderName: args.folderName as string, files: args.files as unknown[] });
         return this.saveResult;
       default:
         throw `unknown command ${command}`;

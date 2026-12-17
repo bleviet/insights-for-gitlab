@@ -142,6 +142,13 @@ export interface InsightsTransport {
     filename: string,
     signal?: AbortSignal,
   ): Promise<Blob>;
+  /** Any upload as raw bytes, for saving it next to the exported issue. */
+  fetchIssueAttachment(
+    projectId: number,
+    secret: string,
+    filename: string,
+    signal?: AbortSignal,
+  ): Promise<Blob>;
   fetchProjectLabels(projectId: number): Promise<IssueLabel[]>;
   postIssueNote(projectId: number, iid: number, body: string): Promise<IssueDetail>;
   /** The page of notes before `cursor`, a `notes_cursor` from a detail or an earlier page. */
@@ -457,6 +464,20 @@ export class HttpTransport implements InsightsTransport {
   ): Promise<Blob> {
     const response = await fetch(
       `${this.baseUrl}/api/gitlab/projects/${projectId}/uploads/${secret}/${encodeURIComponent(filename)}`,
+      { headers: gitLabHeaders(), signal },
+    );
+    if (!response.ok) throw await apiErrorFrom(response);
+    return response.blob();
+  }
+
+  async fetchIssueAttachment(
+    projectId: number,
+    secret: string,
+    filename: string,
+    signal?: AbortSignal,
+  ): Promise<Blob> {
+    const response = await fetch(
+      `${this.baseUrl}/api/gitlab/projects/${projectId}/uploads/${secret}/${encodeURIComponent(filename)}?download=1`,
       { headers: gitLabHeaders(), signal },
     );
     if (!response.ok) throw await apiErrorFrom(response);

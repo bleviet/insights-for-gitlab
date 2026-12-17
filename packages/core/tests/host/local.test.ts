@@ -402,6 +402,20 @@ describe("local handlers: live GitLab", () => {
     expect(Buffer.from(upload.base64, "base64")).toEqual(Buffer.from(PNG));
   });
 
+  it("returns an attachment of any type as octet-stream and validates the names", async () => {
+    gitlab.override = (request) =>
+      request.path.includes("/uploads/")
+        ? new Response("%PDF-1.4", { status: 200, headers: { "Content-Type": "application/pdf" } })
+        : undefined;
+    const file = await handlers.fetchIssueAttachment(1, SECRET, "spec.pdf");
+    expect(file.contentType).toBe("application/octet-stream");
+    expect(Buffer.from(file.base64, "base64").toString()).toBe("%PDF-1.4");
+    await expect(handlers.fetchIssueAttachment(1, "short", "a.pdf")).rejects.toMatchObject({ status: 422 });
+    await expect(handlers.fetchIssueAttachment(1, SECRET, "..")).rejects.toMatchObject({ status: 422 });
+    await expect(handlers.fetchIssueAttachment(1, SECRET, "a/b.pdf")).rejects.toMatchObject({ status: 422 });
+    await expect(handlers.fetchIssueAttachment(0, SECRET, "a.pdf")).rejects.toMatchObject({ status: 422 });
+  });
+
   it("rejects non-image uploads, bad secrets, and traversal names", async () => {
     gitlab.override = (request) =>
       request.path.includes("/uploads/")

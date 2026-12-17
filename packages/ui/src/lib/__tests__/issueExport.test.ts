@@ -145,6 +145,17 @@ describe("buildIssueMarkdown", () => {
     expect(zipped).toContain("see ![s](attachments/01234567-a.png)");
   });
 
+  it("encodes attachment paths so parentheses and hashes keep the link intact", () => {
+    const body = `![a](/uploads/${SECRET}/shot%20%281%29.png) [l](/uploads/${SECRET}/log%232.txt)`;
+    const attachments = new Map([
+      [`${SECRET}/shot (1).png`, "attachments/01234567-shot (1).png"],
+      [`${SECRET}/log#2.txt`, "attachments/01234567-log#2.txt"],
+    ]);
+    const md = build({ detail: detail({ description: body }), attachments });
+    expect(md).toContain("![a](attachments/01234567-shot%20%281%29.png)");
+    expect(md).toContain("[l](attachments/01234567-log%232.txt)");
+  });
+
   it("says so when there is no description or comment, and notes a missing raw description", () => {
     const md = build({ detail: detail({ description: "" }) });
     expect(md).toContain("_No description._");

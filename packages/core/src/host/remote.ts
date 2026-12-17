@@ -334,6 +334,14 @@ export function createRemoteHandlers(options: RemoteHandlerOptions): TransportHa
         contentType: response.headers.get("content-type") ?? "application/octet-stream",
       };
     },
+    fetchIssueAttachment: async (projectId, secret, filename, userToken) => {
+      const path = `${gitlab(projectId)}/uploads/${uploadSecret(secret)}/${encodeURIComponent(uploadFilename(filename))}?download=1`;
+      const response = await server.send(path, {}, user(userToken));
+      return {
+        base64: toBase64(new Uint8Array(await response.arrayBuffer())),
+        contentType: "application/octet-stream",
+      };
+    },
     fetchProjectLabels: (projectId, userToken) =>
       server.json(`${gitlab(projectId)}/labels`, {}, user(userToken)),
     postIssueNote: (projectId, iid, body, userToken) =>

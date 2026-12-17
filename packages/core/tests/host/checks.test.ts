@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { boundedText, commentBody, discussionId, expectedArg, idList, issueSearchText, issueTitle, linkType, newIssueArg, notesCursor, optionalDate, optionalId, optionalWeight, reactionName, reactionTarget, snippetIds, stateEvent, templateKey, timestamp } from "../../src/host/checks.js";
-import { externalUrl, httpUrl } from "../../src/host/checks.js";
+import { externalUrl, folderFiles, folderName, httpUrl } from "../../src/host/checks.js";
 
 describe("httpUrl", () => {
   it("accepts http(s) URLs and trims trailing slashes", () => {
@@ -190,5 +190,34 @@ describe("new issue arguments", () => {
     rejects(() => newIssueArg({ title: "T", weight: "3" }), "The weight must be a non-negative integer.");
     rejects(() => newIssueArg({ title: "T", description: null }), "The description must be a string.");
     for (const value of [null, undefined, "text", 5, []]) rejects(() => newIssueArg(value));
+  });
+});
+
+describe("folderName and folderFiles", () => {
+  it("accepts one plain segment as the folder name", () => {
+    expect(folderName("issue-7-login", "Folder")).toBe("issue-7-login");
+    for (const value of ["", ".", "..", "a/b", "a\\b", "C:", "a\u0000b", "x".repeat(256), "é".repeat(128), "a.", "a ", "a\u0085b", 5, null]) {
+      expect(() => folderName(value, "Folder"), String(value)).toThrow(expect.objectContaining({ status: 422 }));
+    }
+  });
+
+  it("accepts files at depth one or two with base64 content", () => {
+    const files = [
+      { path: "issue.md", base64: "aGk=" },
+      { path: "attachments/ab12-shot.png", base64: "" },
+    ];
+    expect(folderFiles(files, "Files")).toEqual(files);
+    expect(folderFiles([], "Files")).toEqual([]);
+  });
+
+  it("rejects paths that could leave the folder and bad content", () => {
+    const bad = ["/etc/passwd", "../x", "a/../b", "a//b", "a/b/c", "a\\b", "", ".", "a/", "C:\\x", "a.", "b/c "].map((path) => ({ path, base64: "" }));
+    for (const file of bad) expect(() => folderFiles([file], "Files"), file.path).toThrow(expect.objectContaining({ status: 422 }));
+    for (const value of ["not base64!", "a=b=", 5, null]) {
+      expect(() => folderFiles([{ path: "a", base64: value }], "Files")).toThrow(expect.objectContaining({ status: 422 }));
+    }
+    for (const value of ["x", null, [null], [[]], [{ path: 1, base64: "" }], [{ path: "a" }]]) {
+      expect(() => folderFiles(value, "Files")).toThrow(expect.objectContaining({ status: 422 }));
+    }
   });
 });

@@ -17,6 +17,8 @@ export interface HostHandlerDeps {
   createBranch: (name: string) => Promise<void>;
   /** Asks the user where to save `text` and writes it; false when the user cancels. */
   saveTextFile: (fileName: string, text: string) => Promise<boolean>;
+  /** Asks the user for a parent folder and writes `files` into `<parent>/<folderName>/`; false when the user cancels. */
+  saveFolder: (folderName: string, files: { path: string; base64: string }[]) => Promise<boolean>;
   /** Opens `url` in the system browser. */
   openExternal: (url: string) => Promise<void>;
 }
@@ -38,6 +40,7 @@ export function createHostHandlers({
   fetch,
   createBranch,
   saveTextFile,
+  saveFolder,
   openExternal,
 }: HostHandlerDeps): InsightsHostHandlers {
   return {
@@ -89,6 +92,9 @@ export function createHostHandlers({
 
     saveTextFile: async (fileName, text) =>
       saveTextFile(checks.text(fileName, "The file name"), checks.text(text, "The file text")),
+
+    saveFolder: async (folderName, files) =>
+      saveFolder(checks.folderName(folderName, "The folder name"), checks.folderFiles(files, "The files")),
 
     openExternal: async (url) => openExternal(checks.externalUrl(url, "The link")),
   };

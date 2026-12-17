@@ -4,6 +4,7 @@
 //! window state, updater). Every command below is a thin wrapper over a module
 //! that has its own unit tests.
 
+mod folder;
 mod fsutil;
 mod navigation;
 mod profiles;
@@ -206,6 +207,19 @@ async fn save_text_file(file_name: String, text: String, app: AppHandle) -> Resu
     Ok(true)
 }
 
+/// Asks the user for a parent folder and writes `files` into `<parent>/<folder_name>/`;
+/// false when the user cancels. Names are checked before the dialog opens.
+#[tauri::command]
+async fn save_folder(folder_name: String, files: Vec<folder::FolderFile>, app: AppHandle) -> Result<bool, String> {
+    let planned = folder::plan(&folder_name, &files)?;
+    let Some(chosen) = app.dialog().file().blocking_pick_folder() else {
+        return Ok(false);
+    };
+    let parent = chosen.into_path().map_err(|e| e.to_string())?;
+    folder::write_folder(&parent, &folder_name, &planned)?;
+    Ok(true)
+}
+
 #[tauri::command]
 fn tray_set_status(text: String, app: AppHandle) -> Result<(), String> {
     #[cfg(feature = "tray")]
@@ -334,6 +348,7 @@ pub fn run() {
             secret_set,
             secret_delete,
             save_text_file,
+            save_folder,
             tray_set_status,
         ])
         .build(tauri::generate_context!())

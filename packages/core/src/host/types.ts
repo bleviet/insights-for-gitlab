@@ -149,6 +149,13 @@ export interface TransportHandlers {
     filename: string,
     userToken?: string | null,
   ): Promise<BinaryResult>;
+  /** The raw bytes of an upload of any type, for saving; never shown inline. */
+  fetchIssueAttachment(
+    projectId: number,
+    secret: string,
+    filename: string,
+    userToken?: string | null,
+  ): Promise<BinaryResult>;
   fetchProjectLabels(projectId: number, userToken?: string | null): Promise<IssueLabel[]>;
   postIssueNote(
     projectId: number,
@@ -343,6 +350,7 @@ export const TRANSPORT_METHOD_NAMES = [
   "fetchGitLabUser",
   "fetchIssueDetail",
   "fetchIssueUpload",
+  "fetchIssueAttachment",
   "fetchProjectLabels",
   "postIssueNote",
   "fetchIssueNotesBefore",

@@ -86,6 +86,7 @@ const METHODS = {
   fetchGitLabUser: true,
   fetchIssueDetail: true,
   fetchIssueUpload: true,
+  fetchIssueAttachment: true,
   fetchProjectLabels: true,
   postIssueNote: true,
   fetchIssueNotesBefore: true,
@@ -1053,6 +1054,32 @@ const CASES: Case[] = [
     call: async (t) => blobInfo(await t.fetchIssueUpload(99, SECRETS.png, "screen.png")),
     expect: "ok",
     local: { reason: LOCAL_NO_SERVER_TOKEN, expected: () => fail(401, NEED_TOKEN) },
+  },
+
+  // -- GitLab: attachments (any type, download only)
+  {
+    method: "fetchIssueUpload",
+    title: "answers 415 for a text file without the download flag",
+    call: (t) => t.fetchIssueUpload(99, SECRETS.spoof, "notes.txt"),
+    expect: { status: 415, message: NOT_AN_IMAGE },
+  },
+  {
+    method: "fetchIssueAttachment",
+    title: "returns a non-image upload as octet-stream",
+    call: async (t) => blobInfo(await t.fetchIssueAttachment(99, SECRETS.spoof, "notes.txt")),
+    expect: "ok",
+  },
+  {
+    method: "fetchIssueAttachment",
+    title: "returns an image upload as octet-stream too",
+    call: async (t) => blobInfo(await t.fetchIssueAttachment(99, SECRETS.png, "screen.png")),
+    expect: "ok",
+  },
+  {
+    method: "fetchIssueAttachment",
+    title: "passes through GitLab's 404 for a missing file",
+    call: (t) => t.fetchIssueAttachment(99, SECRETS.png, "missing.pdf"),
+    expect: { status: 404, message: NOT_FOUND_GITLAB },
   },
 
   // -- GitLab: labels

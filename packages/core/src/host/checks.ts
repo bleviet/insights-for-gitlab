@@ -225,6 +225,58 @@ export function uploadFilename(value: unknown): string {
   return value;
 }
 
+/** Longest name of one folder or file segment, in UTF-8 bytes (the limit of common file systems). */
+export const MAX_SEGMENT_LENGTH = 255;
+/** Most files one folder save may carry. */
+export const MAX_FOLDER_FILES = 1000;
+
+/** One path segment: non-empty, no separators, `:` (a Windows drive) or control characters, no trailing `.` or space, not `.` or `..`. */
+function segment(value: string, label: string): string {
+  if (
+    value === "" ||
+    value === "." ||
+    value === ".." ||
+    new TextEncoder().encode(value).length > MAX_SEGMENT_LENGTH ||
+    /[. ]$/.test(value) ||
+    /[/\\:\u0000-\u001f\u007f-\u009f]/.test(value)
+  ) {
+    throw invalidArgument(`${label} must be one valid file name.`);
+  }
+  return value;
+}
+
+/** The name of the folder a host creates in a directory the user picked. */
+export function folderName(value: unknown, label: string): string {
+  return segment(text(value, label), label);
+}
+
+export interface FolderFile {
+  path: string;
+  base64: string;
+}
+
+/**
+ * The files of a folder save: relative paths of one or two `/`-separated
+ * segments (a file, or a file in a subfolder) with base64 content.
+ */
+export function folderFiles(value: unknown, label: string): FolderFile[] {
+  if (!Array.isArray(value) || value.length > MAX_FOLDER_FILES) {
+    throw invalidArgument(`${label} must be a list of at most ${MAX_FOLDER_FILES} files.`);
+  }
+  return value.map((item: unknown) => {
+    if (typeof item !== "object" || item === null || Array.isArray(item)) {
+      throw invalidArgument(`Each of ${label.toLowerCase()} must be an object.`);
+    }
+    const path = text((item as { path?: unknown }).path, "A file path");
+    const segments = path.split("/");
+    if (segments.length > 2) throw invalidArgument("A file path may have at most two segments.");
+    segments.forEach((name) => segment(name, "A file path segment"));
+    const base64 = text((item as { base64?: unknown }).base64, "The file content");
+    if (!/^[A-Za-z0-9+/]*={0,2}$/.test(base64)) throw invalidArgument("The file content must be base64.");
+    return { path, base64 };
+  });
+}
+
 /** A token argument: a string, or null/undefined for "none". */
 export function optionalToken(value: unknown, label = "The token"): string | null {
   if (value === null || value === undefined) return null;

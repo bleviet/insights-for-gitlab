@@ -403,6 +403,16 @@ describe("remote handlers: forwarding", () => {
     expect(s.calls.at(-1)?.url).toContain("/uploads/");
     expect(s.calls.at(-1)?.url.endsWith("a%20b.png")).toBe(true);
   });
+
+  it("asks for an attachment with the download flag", async () => {
+    const s = server({ api_version: "1" }, () => new Response(Uint8Array.from([1, 2, 3])));
+    const handlers = createRemoteHandlers({ baseUrl: SERVER, fetch: s.fetch, token: null });
+    expect(await handlers.fetchIssueAttachment(1, "a".repeat(32), "a b.pdf")).toEqual({
+      base64: "AQID",
+      contentType: "application/octet-stream",
+    });
+    expect(s.calls.at(-1)?.url.endsWith("/uploads/" + "a".repeat(32) + "/a%20b.pdf?download=1")).toBe(true);
+  });
 });
 
 describe("remote handlers: admin session cookie", () => {
@@ -590,6 +600,7 @@ describe("remote handlers: argument validation", () => {
     const { s, handlers } = guarded();
     for (const secret of ["short", "G".repeat(32), SECRET.toUpperCase(), 5, null]) {
       await expect(handlers.fetchIssueUpload(1, secret as never, "a.png")).rejects.toMatchObject({ status: 422 });
+      await expect(handlers.fetchIssueAttachment(1, secret as never, "a.png")).rejects.toMatchObject({ status: 422 });
     }
     for (const name of ["", ".", "..", "a/b.png", "a\\b.png", "a\u0000.png", 7, null]) {
       await expect(handlers.fetchIssueUpload(1, SECRET, name as never)).rejects.toMatchObject({ status: 422 });

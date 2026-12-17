@@ -214,6 +214,15 @@ export function fetchIssueUpload(
   return activeTransport.fetchIssueUpload(projectId, secret, filename, signal);
 }
 
+export function fetchIssueAttachment(
+  projectId: number,
+  secret: string,
+  filename: string,
+  signal?: AbortSignal,
+): Promise<Blob> {
+  return activeTransport.fetchIssueAttachment(projectId, secret, filename, signal);
+}
+
 export function fetchProjectLabels(projectId: number): Promise<IssueLabel[]> {
   return memoized(pickerKey("labels", projectId), PICKER_CACHE_TTL_MS, () =>
     activeTransport.fetchProjectLabels(projectId),

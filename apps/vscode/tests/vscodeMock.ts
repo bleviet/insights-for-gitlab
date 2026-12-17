@@ -78,15 +78,28 @@ export interface SaveDialogOptions {
   saveLabel?: string;
 }
 
+export interface OpenDialogOptions {
+  canSelectFolders?: boolean;
+  canSelectFiles?: boolean;
+  openLabel?: string;
+  defaultUri?: { path: string };
+}
+
 /** Test hooks for the save dialog and the file system. */
 export const dialog = {
   chosen: undefined as { path: string } | undefined,
   options: undefined as SaveDialogOptions | undefined,
+  openOptions: undefined as OpenDialogOptions | undefined,
+  created: [] as string[],
   written: [] as { path: string; text: string }[],
   folder: undefined as { path: string } | undefined,
 };
 
 export const window = {
+  showOpenDialog: async (options: OpenDialogOptions) => {
+    dialog.openOptions = options;
+    return dialog.chosen ? [dialog.chosen] : undefined;
+  },
   showSaveDialog: async (options: SaveDialogOptions) => {
     dialog.options = options;
     return dialog.chosen;
@@ -98,8 +111,17 @@ export const workspace = {
     return dialog.folder ? [{ uri: dialog.folder }] : undefined;
   },
   fs: {
+    createDirectory: async (uri: { path: string }) => {
+      dialog.created.push(uri.path);
+    },
     writeFile: async (uri: { path: string }, bytes: Uint8Array) => {
       dialog.written.push({ path: uri.path, text: new TextDecoder().decode(bytes) });
+    },
+    rename: async (from: { path: string }, to: { path: string }, options?: { overwrite?: boolean }) => {
+      const entry = dialog.written.find((file) => file.path === from.path);
+      if (!entry) throw new Error(`rename: ${from.path} was not written`);
+      if (options?.overwrite !== true) throw new Error("rename: overwrite is required");
+      entry.path = to.path;
     },
   },
 };

@@ -1,6 +1,6 @@
 import * as vscode from "vscode";
 
-import { saveTextFileWithDialog } from "./files";
+import { saveFolderWithDialog, saveTextFileWithDialog } from "./files";
 import { createBranchInFirstRepository } from "./git";
 import { createHostHandlers } from "./hostHandlers";
 import { IssuesTreeProvider, OPEN_ISSUE_COMMAND } from "./issuesTree";
@@ -70,6 +70,7 @@ export function activate(context: vscode.ExtensionContext): InsightsTestApi | un
     fetch: fetcher,
     createBranch: createBranchInFirstRepository,
     saveTextFile: saveTextFileWithDialog,
+    saveFolder: saveFolderWithDialog,
     openExternal: async (url) => {
       await vscode.env.openExternal(vscode.Uri.parse(url));
     },

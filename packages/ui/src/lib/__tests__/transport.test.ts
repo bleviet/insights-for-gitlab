@@ -276,6 +276,16 @@ describe("HttpTransport", () => {
       status: 404,
     });
   });
+
+  it("downloads any upload with the download flag and maps failures to ApiError", async () => {
+    fetchMock.mockResolvedValueOnce(new Response(new Uint8Array([1, 2]), { headers: { "Content-Type": "application/octet-stream" } }));
+    const blob = await new HttpTransport().fetchIssueAttachment(3, "abc", "a b.pdf");
+    expect(fetchMock.mock.calls[0][0]).toBe("/api/gitlab/projects/3/uploads/abc/a%20b.pdf?download=1");
+    expect(blob.size).toBe(2);
+
+    fetchMock.mockResolvedValueOnce(new Response("nope", { status: 404 }));
+    await expect(new HttpTransport().fetchIssueAttachment(3, "abc", "x.pdf")).rejects.toMatchObject({ status: 404 });
+  });
 });
 
 type Call = {
@@ -463,6 +473,11 @@ const CALLS: Record<Exclude<keyof InsightsTransport, "subscribeHostEvents">, Cal
   fetchIssueUpload: {
     run: (t) => t.fetchIssueUpload(3, "abc", "a b.png", signal),
     url: "/api/gitlab/projects/3/uploads/abc/a%20b.png",
+    init: { headers: { "X-GitLab-Token": "tok" }, signal },
+  },
+  fetchIssueAttachment: {
+    run: (t) => t.fetchIssueAttachment(3, "abc", "a b.pdf", signal),
+    url: "/api/gitlab/projects/3/uploads/abc/a%20b.pdf?download=1",
     init: { headers: { "X-GitLab-Token": "tok" }, signal },
   },
   fetchProjectLabels: {

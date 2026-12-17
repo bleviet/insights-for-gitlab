@@ -101,7 +101,7 @@ one issue, with its comments, to an assistant (or paste it into a chat), use the
 export buttons in the issue drawer, under the GitLab facts:
 
 - **Copy for AI** puts the issue on the clipboard as Markdown.
-- **Download for AI** saves it as a file.
+- **Download for AI** saves the issue as a folder.
 
 The document has front matter (reference, title, state, URL, author, assignees,
 labels, milestone, dates), the description as the raw Markdown you would see in
@@ -110,15 +110,27 @@ history of system notes, child items, linked items, and the merge requests and
 branches of the Development section. Child items come from the synced dataset;
 the document says how many are not in it.
 
-Images:
+The folder is named like the file, for example `issue-42-login-fails-on-safari/`.
+It holds `issue-42-login-fails-on-safari.md` and `attachments/`, which has
+every file uploaded in the description and the comments (images, PDFs, logs and
+any other type), named `<first 8 characters of the upload id>-<file name>`. The
+Markdown points at these local files. A file that cannot be downloaded stays an
+absolute GitLab link. An issue without uploads still gets a folder with the
+Markdown.
 
-- **In the browser**, Download for AI saves a `.zip` with the Markdown and the
-  uploaded images in `attachments/`, and the Markdown points at them. An image
-  that cannot be loaded stays an absolute GitLab link.
-- **Copy for AI**, and **in the desktop app and the VS Code extension**, keep
-  images as absolute GitLab links and save only the Markdown, because those
-  windows cannot save binary files. An assistant can open the links only when it
-  is signed in to GitLab.
+Where the folder goes:
+
+- **VS Code extension and desktop app:** a folder picker opens, and the folder is
+  created inside the folder you pick. Files of the same name in an existing
+  folder of that name are overwritten.
+- **Browser with the directory picker (Chrome, Edge):** the browser asks for a
+  folder and the issue folder is created inside it. Cancelling does nothing.
+- **Other browsers (Firefox, Safari):** you get `<name>.zip` that unzips to the
+  same folder.
+
+**Copy for AI** keeps uploads as absolute GitLab links, because the clipboard
+holds text only. An assistant can open the links only when it is signed in to
+GitLab.
 
 The export reads the issue from GitLab when you click, so it needs the same
 access as the drawer (a connected account or server token). A server older than

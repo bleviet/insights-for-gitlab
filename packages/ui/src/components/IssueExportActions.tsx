@@ -1,12 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, Download, Sparkles } from "lucide-react";
-import { fetchIssueNotesBefore, fetchIssueUpload } from "../lib/api";
-import { getHost } from "../lib/host";
+import { fetchIssueAttachment, fetchIssueNotesBefore } from "../lib/api";
 import { attachmentKey, buildIssueMarkdown, exportFileBase, findUploads } from "../lib/issueExport";
 import { prependNotes } from "../lib/activity";
-import { downloadTextFile, saveBlob } from "../lib/ruleFile";
+import { attachmentPath, openFolderSink, type ExportFile } from "../lib/issueFolder";
 import type { IssueDetail, IssueItem, IssueNote } from "../lib/types";
-import { createZip, type ZipEntry } from "../lib/zip";
 
 interface IssueExportActionsProps {
   detail: IssueDetail;
@@ -73,32 +71,27 @@ export function IssueExportActions({ detail, issue, issues }: IssueExportActions
 
   const download = () =>
     run("download", async () => {
+      const sink = await openFolderSink();
+      if (sink === null) return;
       const base = exportFileBase(issue);
       const notes = await allNotes(detail);
       const attachments = new Map<string, string>();
-      const files: ZipEntry[] = [];
-      if (!getHost()) {
-        const text = [detail.description ?? "", ...notes.map((n) => n.body)].join("\n");
-        for (const upload of findUploads(text)) {
-          const key = attachmentKey(upload.secret, upload.filename);
-          if (attachments.has(key)) continue;
-          try {
-            const blob = await fetchIssueUpload(detail.project_id, upload.secret, upload.filename);
-            const path = `attachments/${upload.secret.slice(0, 8)}-${upload.filename}`;
-            files.push({ name: path, data: new Uint8Array(await blob.arrayBuffer()) });
-            attachments.set(key, path);
-          } catch {
-            continue;
-          }
+      const files: ExportFile[] = [];
+      const text = [detail.description ?? "", ...notes.map((n) => n.body)].join("\n");
+      for (const upload of findUploads(text)) {
+        const key = attachmentKey(upload.secret, upload.filename);
+        if (attachments.has(key)) continue;
+        try {
+          const blob = await fetchIssueAttachment(detail.project_id, upload.secret, upload.filename);
+          const path = attachmentPath(upload.secret, upload.filename);
+          files.push({ path, data: new Uint8Array(await blob.arrayBuffer()) });
+          attachments.set(key, path);
+        } catch {
+          continue;
         }
       }
-      const markdown = build(notes, attachments);
-      if (files.length === 0) {
-        await downloadTextFile(`${base}.md`, markdown, "text/markdown");
-        return;
-      }
-      const zip = createZip([{ name: `${base}.md`, data: new TextEncoder().encode(markdown) }, ...files]);
-      saveBlob(`${base}.zip`, new Blob([zip], { type: "application/zip" }));
+      const markdown = new TextEncoder().encode(build(notes, attachments));
+      await sink(base, [{ path: `${base}.md`, data: markdown }, ...files]);
     });
 
   return (

@@ -418,7 +418,8 @@ export function createIssuesRoutes(
     const { content, contentType } = await mapped(() =>
       client.downloadUpload(projectId, secret, filename),
     );
-    const mediaType = resolveImageMediaType(content, contentType, filename);
+    const download = c.req.query("download") === "1";
+    const mediaType = download ? "application/octet-stream" : resolveImageMediaType(content, contentType, filename);
     if (mediaType === null) {
       throw new HttpError(415, "Only image uploads can be shown in Insights for GitLab.");
     }
@@ -428,7 +429,7 @@ export function createIssuesRoutes(
       "Content-Security-Policy": "sandbox; default-src 'none'",
       "Cache-Control": "private, max-age=300",
     };
-    if (mediaType === "image/svg+xml") headers["Content-Disposition"] = "attachment";
+    if (download || mediaType === "image/svg+xml") headers["Content-Disposition"] = "attachment";
     return new Response(content as Uint8Array<ArrayBuffer>, { status: 200, headers });
   });
 

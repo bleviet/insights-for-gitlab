@@ -87,6 +87,7 @@ type GitLabCalls =
   | "fetchGitLabUser"
   | "fetchIssueDetail"
   | "fetchIssueUpload"
+  | "fetchIssueAttachment"
   | "fetchProjectLabels"
   | "postIssueNote"
   | "fetchIssueNotesBefore"
@@ -131,6 +132,12 @@ export type InsightsTransportHandlers = Omit<InsightsTransport, GitLabCalls | "s
   fetchGitLabUser(userToken?: string | null): Promise<GitLabAccount>;
   fetchIssueDetail(projectId: number, iid: number, userToken?: string | null): Promise<IssueDetail>;
   fetchIssueUpload(
+    projectId: number,
+    secret: string,
+    filename: string,
+    userToken?: string | null,
+  ): Promise<BinaryPayload>;
+  fetchIssueAttachment(
     projectId: number,
     secret: string,
     filename: string,
@@ -313,6 +320,7 @@ export interface InsightsHostHandlers {
   discoverProjects(baseUrl: string, token: string, search: string): Promise<DiscoveredProject[]>;
   createBranch?(projectId: number, iid: number, title: string): Promise<string>;
   saveTextFile?(fileName: string, text: string): Promise<boolean>;
+  saveFolder?(folderName: string, files: { path: string; base64: string }[]): Promise<boolean>;
   openExternal?(url: string): Promise<void>;
 }
 
@@ -604,6 +612,20 @@ export class VsCodeBridgeTransport implements InsightsTransport {
     return binaryToBlob(payload);
   }
 
+  async fetchIssueAttachment(
+    projectId: number,
+    secret: string,
+    filename: string,
+    signal?: AbortSignal,
+  ): Promise<Blob> {
+    const payload = await this.rpc.call<BinaryPayload>(
+      "fetchIssueAttachment",
+      [projectId, secret, filename, getGitLabToken()],
+      signal,
+    );
+    return binaryToBlob(payload);
+  }
+
   fetchProjectLabels(projectId: number): Promise<IssueLabel[]> {
     return this.rpc.call("fetchProjectLabels", [projectId, getGitLabToken()]);
   }
@@ -833,7 +855,7 @@ export class VsCodeBridgeTransport implements InsightsTransport {
 /** An InsightsHost whose operations run in the extension host or desktop shell (`host.*` methods). */
 export function createBridgeHost(
   rpc: BridgeRpc,
-  options: { kind: InsightsHost["kind"]; createBranch?: boolean; saveTextFile?: boolean; openExternal?: boolean },
+  options: { kind: InsightsHost["kind"]; createBranch?: boolean; saveTextFile?: boolean; saveFolder?: boolean; openExternal?: boolean },
 ): InsightsHost {
   return {
     kind: options.kind,
@@ -861,6 +883,12 @@ export function createBridgeHost(
         ? {
             saveTextFile: (fileName: string, text: string) =>
               rpc.call<boolean>("host.saveTextFile", [fileName, text]),
+          }
+        : {}),
+      ...(options.saveFolder
+        ? {
+            saveFolder: (folderName: string, files: { path: string; base64: string }[]) =>
+              rpc.call<boolean>("host.saveFolder", [folderName, files]),
           }
         : {}),
       ...(options.openExternal

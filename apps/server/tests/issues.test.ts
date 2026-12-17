@@ -418,6 +418,20 @@ describe("upload proxy", () => {
     expect((await h.request(png("x.png"), { headers: { [TOKEN]: "pat" } })).status).toBe(415);
   });
 
+  it("serves any file as an octet-stream attachment with ?download=1", async () => {
+    h = await makeHarness();
+    h.upload = { body: Buffer.from("<html>report</html>"), contentType: "text/html" };
+    const res = await h.request(`${png("report.html")}?download=1`, { headers: { [TOKEN]: "pat" } });
+    expect(res.status).toBe(200);
+    expect(res.headers.get("Content-Type")).toBe("application/octet-stream");
+    expect(res.headers.get("Content-Disposition")).toBe("attachment");
+    expect(res.headers.get("X-Content-Type-Options")).toBe("nosniff");
+    expect(res.headers.get("Content-Security-Policy")).toBe("sandbox; default-src 'none'");
+    expect(res.headers.get("Cache-Control")).toBe("private, max-age=300");
+    expect(Buffer.from(await res.arrayBuffer()).toString()).toBe("<html>report</html>");
+    expect((await h.request(png("report.html"), { headers: { [TOKEN]: "pat" } })).status).toBe(415);
+  });
+
   it("requires a user token for untracked projects and rejects bad secrets", async () => {
     h = await makeHarness();
     expect((await h.request(png())).status).toBe(401);

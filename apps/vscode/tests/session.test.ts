@@ -149,6 +149,7 @@ describe("session manager and host handlers", () => {
       fetch: gitlab.fetch,
       createBranch: async () => {},
       saveTextFile: async () => true,
+      saveFolder: async () => true,
       openExternal: async () => {},
     });
     return { store, manager, host };
@@ -309,6 +310,7 @@ describe("host handlers: validation and instance changes", () => {
     const store = new ProfileStore(memoryState(), memorySecrets(), dir.path);
     const manager = new SessionManager(store, async (profile) => new UnavailableSession(profile, "stub"));
     const saved: { name: string; text: string }[] = [];
+    const folders: { name: string; files: { path: string; base64: string }[] }[] = [];
     const branches: string[] = [];
     const opened: string[] = [];
     const host = createHostHandlers({
@@ -320,13 +322,17 @@ describe("host handlers: validation and instance changes", () => {
         saved.push({ name, text });
         return true;
       },
+      saveFolder: async (name, files) => {
+        folders.push({ name, files });
+        return true;
+      },
       openExternal: async (url) => void opened.push(url),
     });
-    return { store, manager, host, saved, branches, opened };
+    return { store, manager, host, saved, folders, branches, opened };
   }
 
   it("rejects bad arguments with 422 before anything runs", async () => {
-    const { host, branches, saved } = hostSetup();
+    const { host, branches, saved, folders } = hostSetup();
     gitlab.requests.length = 0;
 
     await expect(host.createBranch?.(1, 0, "x")).rejects.toMatchObject({ status: 422 });
@@ -345,9 +351,18 @@ describe("host handlers: validation and instance changes", () => {
     await expect(host.saveTextFile?.(5 as never, "x")).rejects.toMatchObject({ status: 422 });
     await expect(host.saveTextFile?.("a.yaml", null as never)).rejects.toMatchObject({ status: 422 });
 
+    for (const name of ["", "..", "a/b", 5 as never]) {
+      await expect(host.saveFolder?.(name, [])).rejects.toMatchObject({ status: 422 });
+    }
+    for (const path of ["../x", "/etc/passwd", "a/b/c", "a\\b"]) {
+      await expect(host.saveFolder?.("issue", [{ path, base64: "" }])).rejects.toMatchObject({ status: 422 });
+    }
+    await expect(host.saveFolder?.("issue", [{ path: "a", base64: "!!" }])).rejects.toMatchObject({ status: 422 });
+
     expect(gitlab.requests).toEqual([]);
     expect(branches).toEqual([]);
     expect(saved).toEqual([]);
+    expect(folders).toEqual([]);
   });
 
   it("opens only checked http(s) links", async () => {
@@ -363,6 +378,13 @@ describe("host handlers: validation and instance changes", () => {
     const { host, saved } = hostSetup();
     expect(await host.saveTextFile?.("default.yaml", "team: x\n")).toBe(true);
     expect(saved).toEqual([{ name: "default.yaml", text: "team: x\n" }]);
+  });
+
+  it("passes a checked folder to the folder save", async () => {
+    const { host, folders } = hostSetup();
+    const files = [{ path: "attachments/a.pdf", base64: "cGRm" }];
+    expect(await host.saveFolder?.("issue-7", files)).toBe(true);
+    expect(folders).toEqual([{ name: "issue-7", files }]);
   });
 
   it("stores, keeps and removes the write token, and lists a saved one", async () => {

@@ -132,6 +132,19 @@ describe("VsCodeBridgeTransport", () => {
     expect(bus.requests[0].params).toEqual([3, "abc", "a.png", null]);
   });
 
+  it("returns an attachment as a Blob", async () => {
+    const fetchIssueAttachment = vi.fn().mockResolvedValue({
+      base64: btoa("%PDF"),
+      contentType: "application/octet-stream",
+    });
+    const bus = loopback((req) => handleRpcRequest({ fetchIssueAttachment }, req));
+    const transport = new VsCodeBridgeTransport(bus.post, bus.onMessage);
+
+    const blob = await transport.fetchIssueAttachment(3, "abc", "a.pdf");
+    expect(blob.size).toBe(4);
+    expect(bus.requests[0].params).toEqual([3, "abc", "a.pdf", null]);
+  });
+
   it("does not post when already aborted and ignores late replies after abort", async () => {
     const bus = loopback(() => new Promise(() => undefined));
     const transport = new VsCodeBridgeTransport(bus.post, bus.onMessage);
@@ -300,7 +313,7 @@ describe("GitLab token forwarding", () => {
     const calls: Record<string, unknown[]> = {};
     const record = (name: string) => async (...params: unknown[]) => {
       calls[name] = params;
-      return name === "fetchIssueUpload" ? { base64: "", contentType: "image/png" } : {};
+      return name === "fetchIssueUpload" || name === "fetchIssueAttachment" ? { base64: "", contentType: "image/png" } : {};
     };
     const NEW_ISSUE = {
       title: "New issue",
@@ -315,6 +328,7 @@ describe("GitLab token forwarding", () => {
       "fetchGitLabUser",
       "fetchIssueDetail",
       "fetchIssueUpload",
+      "fetchIssueAttachment",
       "fetchProjectLabels",
       "postIssueNote",
       "fetchIssueNotesBefore",
@@ -358,6 +372,7 @@ describe("GitLab token forwarding", () => {
     await transport.fetchGitLabUser();
     await transport.fetchIssueDetail(1, 2);
     await transport.fetchIssueUpload(1, "s", "f.png");
+    await transport.fetchIssueAttachment(1, "s", "f.pdf");
     await transport.fetchProjectLabels(1);
     await transport.postIssueNote(1, 2, "hi");
     await transport.fetchIssueNotesBefore(1, 2, "abc");
@@ -396,6 +411,7 @@ describe("GitLab token forwarding", () => {
       fetchGitLabUser: ["glpat-me"],
       fetchIssueDetail: [1, 2, "glpat-me"],
       fetchIssueUpload: [1, "s", "f.png", "glpat-me"],
+      fetchIssueAttachment: [1, "s", "f.pdf", "glpat-me"],
       fetchProjectLabels: [1, "glpat-me"],
       postIssueNote: [1, 2, "hi", "glpat-me"],
       fetchIssueNotesBefore: [1, 2, "abc", "glpat-me"],
@@ -521,6 +537,20 @@ describe("createBridgeHost saveTextFile", () => {
     await expect(host.capabilities.saveTextFile?.("default.yaml", "team: x\n")).resolves.toBe(true);
     expect(saveTextFile).toHaveBeenCalledWith("default.yaml", "team: x\n");
     expect(createBridgeHost(rpc, { kind: "vscode" }).capabilities.saveTextFile).toBeUndefined();
+  });
+});
+
+describe("createBridgeHost saveFolder", () => {
+  it("is offered only when the host provides it", async () => {
+    const saveFolder = vi.fn().mockResolvedValue(true);
+    const bus = loopback((req) => handleRpcRequest({ "host.saveFolder": saveFolder }, req));
+    const rpc = new BridgeRpc(bus.post, bus.onMessage);
+    const files = [{ path: "a.md", base64: "aGk=" }];
+
+    const host = createBridgeHost(rpc, { kind: "vscode", saveFolder: true });
+    await expect(host.capabilities.saveFolder?.("issue-7", files)).resolves.toBe(true);
+    expect(saveFolder).toHaveBeenCalledWith("issue-7", files);
+    expect(createBridgeHost(rpc, { kind: "vscode" }).capabilities.saveFolder).toBeUndefined();
   });
 });
 

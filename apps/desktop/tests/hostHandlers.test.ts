@@ -195,9 +195,10 @@ describe("host handlers", () => {
     const store = await load();
     const manager = new SessionManager(store, create);
     const saveTextFile = vi.fn(async () => true);
+    const saveFolder = vi.fn(async () => true);
     const openExternal = vi.fn(async (_url: string) => undefined);
-    const host = createHostHandlers({ store, manager, fetch, saveTextFile, openExternal });
-    return { store, manager, host, saveTextFile, openExternal };
+    const host = createHostHandlers({ store, manager, fetch, saveTextFile, saveFolder, openExternal });
+    return { store, manager, host, saveTextFile, saveFolder, openExternal };
   }
 
   it("has no createBranch", async () => {
@@ -210,6 +211,7 @@ describe("host handlers", () => {
         "listProfiles",
         "openExternal",
         "saveProfile",
+        "saveFolder",
         "saveTextFile",
         "switchProfile",
         "validateGitLab",
@@ -303,6 +305,16 @@ describe("host handlers", () => {
     expect(await host.saveTextFile?.("rules.yaml", "team: x\n")).toBe(true);
     expect(saveTextFile).toHaveBeenCalledWith("rules.yaml", "team: x\n");
     await expect(host.saveTextFile?.(1 as unknown as string, "x")).rejects.toMatchObject({ status: 422 });
+  });
+
+  it("saves a folder through the host with checked arguments", async () => {
+    const { host, saveFolder } = await setup();
+    const files = [{ path: "attachments/a.pdf", base64: "cGRm" }];
+    expect(await host.saveFolder?.("issue-7", files)).toBe(true);
+    expect(saveFolder).toHaveBeenCalledWith("issue-7", files);
+    await expect(host.saveFolder?.("a/b", files)).rejects.toMatchObject({ status: 422 });
+    await expect(host.saveFolder?.("ok", [{ path: "../x", base64: "" }])).rejects.toMatchObject({ status: 422 });
+    expect(saveFolder).toHaveBeenCalledTimes(1);
   });
 
   it("opens only http(s) links, through the host", async () => {
