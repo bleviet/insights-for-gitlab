@@ -97,7 +97,7 @@ function renderPanel(
       issues={options.data ?? issues}
       overviewStages={["Review"]}
       facets={options.facets ?? {}}
-      globalFilters={{ team: "All", context: "All", milestone: "All", startDate: "", endDate: "", preset: "all" }}
+      globalFilters={{ team: "All", project: "All", context: "All", milestone: "All", startDate: "", endDate: "", preset: "all" }}
       defaultStartDate=""
       defaultEndDate=""
       chartsVisible={false}

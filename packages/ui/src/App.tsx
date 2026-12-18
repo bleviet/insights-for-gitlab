@@ -66,7 +66,7 @@ import {
 } from "./lib/keymap";
 import { dispatchCommand, useCommandHandler, useVimKeys } from "./lib/vimKeys";
 import { buildSummaryGroups, type SummaryItem } from "./lib/summary";
-import { issueReference } from "./lib/projectInventory";
+import { buildProjectInventory, issueReference } from "./lib/projectInventory";
 import { dueReminders } from "./lib/reminders";
 import { useReminders } from "./lib/useReminders";
 import { STANDUP_UNDO_MS } from "./lib/standup";
@@ -187,6 +187,7 @@ export function App() {
 
   const [globalFilters, setGlobalFilters] = useState<GlobalFilters>(() => ({
     team: initialGlobal.team ?? "All",
+    project: initialGlobal.project ?? "All",
     context: initialGlobal.context ?? "All",
     milestone: initialGlobal.milestone ?? "All",
     startDate: initialGlobal.startDate ?? "",
@@ -211,9 +212,14 @@ export function App() {
           prev.team !== "All" && data.filter_options.teams.includes(prev.team)
             ? prev.team
             : "All";
+        const project =
+          prev.project !== "All" &&
+          buildProjectInventory(data.issues).some((p) => String(p.id) === prev.project)
+            ? prev.project
+            : "All";
         const validContexts = deriveScopedFilterOptions(
           data.issues,
-          { team, context: "All" },
+          { team, project, context: "All" },
           data.filter_options,
         ).contexts;
         const context =
@@ -222,7 +228,7 @@ export function App() {
             : "All";
         const validMilestones = deriveScopedFilterOptions(
           data.issues,
-          { team, context },
+          { team, project, context },
           data.filter_options,
         ).milestones;
         const milestone =
@@ -232,6 +238,7 @@ export function App() {
         const dates = resolvePresetDates(prev.preset, minD, maxD, prev.startDate, prev.endDate);
         return {
           team,
+          project,
           context,
           milestone,
           preset: prev.preset,
@@ -384,6 +391,7 @@ export function App() {
       setForwardTrail([]);
       setGlobalFilters({
         team: parsedGlobal.team ?? "All",
+        project: parsedGlobal.project ?? "All",
         context: parsedGlobal.context ?? "All",
         milestone: parsedGlobal.milestone ?? "All",
         preset,
@@ -414,6 +422,16 @@ export function App() {
     [payload, globalFilters],
   );
 
+  const projectInventory = useMemo(
+    () => (payload ? buildProjectInventory(payload.issues) : []),
+    [payload],
+  );
+
+  const scopeBarOptions = useMemo(
+    () => ({ ...scopedFilterOptions, projects: projectInventory }),
+    [scopedFilterOptions, projectInventory],
+  );
+
   const preMilestoneIssues = useMemo(
     () => (payload ? applyPreMilestoneFilters(payload.issues, globalFilters) : []),
     [payload, globalFilters],
@@ -439,7 +457,7 @@ export function App() {
     }
     const validForTeam = deriveScopedFilterOptions(
       payload.issues,
-      { team: next.team, context: "All" },
+      { team: next.team, project: next.project, context: "All" },
       payload.filter_options,
     );
     const context =
@@ -448,7 +466,7 @@ export function App() {
         : "All";
     const validForContext = deriveScopedFilterOptions(
       payload.issues,
-      { team: next.team, context },
+      { team: next.team, project: next.project, context },
       payload.filter_options,
     );
     const milestone =
@@ -498,6 +516,7 @@ export function App() {
   const handleRemoveSidebarFilter = (key: string) => {
     setGlobalFilters((prev) => {
       if (key === "team") return { ...prev, team: "All" };
+      if (key === "project") return { ...prev, project: "All" };
       if (key === "context") return { ...prev, context: "All" };
       if (key === "milestone") return { ...prev, milestone: "All" };
       if (key === "date_range") {
@@ -519,6 +538,7 @@ export function App() {
     setRemindersOnly(false);
     setGlobalFilters({
       team: "All",
+      project: "All",
       context: "All",
       milestone: "All",
       startDate: defaultStartDate,
@@ -739,12 +759,21 @@ export function App() {
   );
 
   // The payload also carries merged and closed merge requests: the issue table shows all of them, the list only the open ones.
-  const mergeRequests = payload?.merge_requests ?? NO_MERGE_REQUESTS;
-  const mergeRequestsOfIssue = useMemo(() => mergeRequestsByIssue(mergeRequests), [mergeRequests]);
+  const allMergeRequests = payload?.merge_requests ?? NO_MERGE_REQUESTS;
+  const mergeRequests = useMemo(
+    () =>
+      globalFilters.project === "All"
+        ? allMergeRequests
+        : allMergeRequests.filter((mr) => String(mr.project_id) === globalFilters.project),
+    [allMergeRequests, globalFilters.project],
+  );
+  const mergeRequestsOfIssue = useMemo(() => mergeRequestsByIssue(allMergeRequests), [allMergeRequests]);
   const scopeActive = useMemo(
     () =>
-      buildFacetChips(facets, globalFilters, defaultStartDate, defaultEndDate).some((chip) => chip.kind === "sidebar"),
-    [facets, globalFilters, defaultStartDate, defaultEndDate],
+      buildFacetChips(facets, globalFilters, defaultStartDate, defaultEndDate, projectInventory).some(
+        (chip) => chip.kind === "sidebar" && chip.key !== "project",
+      ),
+    [facets, globalFilters, defaultStartDate, defaultEndDate, projectInventory],
   );
 
   const minePressed = me !== null && facets.assignee?.trim().toLowerCase() === me.username.toLowerCase();
@@ -843,7 +872,7 @@ export function App() {
             <ScopeBar
               issues={payload.issues}
               filters={globalFilters}
-              options={scopedFilterOptions}
+              options={scopeBarOptions}
               minDate={defaultStartDate}
               maxDate={defaultEndDate}
               matchedCount={scopedIssues.length}
@@ -1112,6 +1141,7 @@ export function App() {
               <IssuePanel
                 listControls={listControls}
                 mergeRequests={mergeRequestsOfIssue}
+                projectInventory={projectInventory}
                 dataVersion={payload?.generated_at}
                 issues={scopedIssues}
                 overviewStages={overviewStages}

@@ -417,6 +417,8 @@ export type TimePreset = "30d" | "90d" | "1y" | "all" | "custom";
 
 export interface GlobalFilters {
   team: string;
+  /** "All" or a GitLab project id as a decimal string. */
+  project: string;
   context: string;
   milestone: string;
   startDate: string;

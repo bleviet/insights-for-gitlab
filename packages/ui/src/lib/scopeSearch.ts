@@ -1,13 +1,19 @@
+import type { ProjectInfo } from "./projectInventory";
 import { normalizeSearchText, similarityRatio } from "./search";
 import type { GlobalFilters, IssueItem } from "./types";
 
-export type ScopeDimension = "team" | "context" | "milestone";
+export type ScopeDimension = "team" | "context" | "milestone" | "project";
+
+/** The dimensions that quick-apply combinations are built from; a project is picked on its own. */
+type CombinedDimension = Exclude<ScopeDimension, "project">;
 
 export interface ScopeOptionMatch {
   kind: "single";
   id: string;
   dimension: ScopeDimension;
   value: string;
+  /** What the option is called: the value, or the project name for a project id. */
+  label: string;
   count: number;
   score: number;
 }
@@ -24,6 +30,7 @@ export interface ScopeCombinedMatch {
 export interface ScopeSearchResult {
   combined: ScopeCombinedMatch[];
   teams: ScopeOptionMatch[];
+  projects: ScopeOptionMatch[];
   contexts: ScopeOptionMatch[];
   milestones: ScopeOptionMatch[];
 }
@@ -139,7 +146,7 @@ function filterByDateRange(
   });
 }
 
-const THREE_WAY_ORDERINGS: Array<[ScopeDimension, ScopeDimension, ScopeDimension]> = [
+const THREE_WAY_ORDERINGS: Array<[CombinedDimension, CombinedDimension, CombinedDimension]> = [
   ["team", "context", "milestone"],
   ["team", "milestone", "context"],
   ["context", "team", "milestone"],
@@ -151,21 +158,25 @@ const THREE_WAY_ORDERINGS: Array<[ScopeDimension, ScopeDimension, ScopeDimension
 export function buildScopeSuggestions(
   issues: IssueItem[],
   filters: GlobalFilters,
-  options: { teams: string[]; contexts: string[]; milestones: string[] },
+  options: { teams: string[]; contexts: string[]; milestones: string[]; projects: ProjectInfo[] },
   rawQuery: string,
 ): ScopeSearchResult {
   const dateScopedIssues = filterByDateRange(issues, filters.startDate, filters.endDate);
   const showTeams = options.teams.length > 1;
+  const showProjects = options.projects.length > 1;
+  const projectNames = new Map(options.projects.map((p) => [String(p.id), p.name]));
 
   const countWithPatch = (
-    patch: Partial<Pick<GlobalFilters, "team" | "context" | "milestone">>,
+    patch: Partial<Pick<GlobalFilters, "team" | "project" | "context" | "milestone">>,
   ): number => {
     const targetTeam = patch.team ?? filters.team;
+    const targetProject = patch.project ?? filters.project;
     const targetContext = patch.context ?? filters.context;
     const targetMilestone = patch.milestone ?? filters.milestone;
     let total = 0;
     for (const issue of dateScopedIssues) {
       if (targetTeam !== "All" && issue.team !== targetTeam) continue;
+      if (targetProject !== "All" && String(issue.project_id) !== targetProject) continue;
       if (targetContext !== "All" && !issue.contexts.includes(targetContext)) continue;
       if (targetMilestone !== "All" && issue.milestone !== targetMilestone) continue;
       total += 1;
@@ -181,19 +192,21 @@ export function buildScopeSuggestions(
     dimension: ScopeDimension,
     values: string[],
     activeValue: string,
+    labelOf: (value: string) => string = (value) => value,
   ): ScopeOptionMatch[] => {
     const matches: ScopeOptionMatch[] = [];
     for (const value of values) {
       if (value === activeValue) continue;
       const count = countWithPatch({ [dimension]: value });
       if (count === 0) continue;
+      const label = labelOf(value);
 
       let score = 1;
       if (trimmedQuery) {
-        score = scoreScopeCandidate(value, trimmedQuery);
+        score = scoreScopeCandidate(label, trimmedQuery);
         if (score === 0 && words.length >= 2) {
           for (const word of words) {
-            const wordScore = scoreScopeCandidate(value, word);
+            const wordScore = scoreScopeCandidate(label, word);
             if (wordScore > score) score = wordScore;
           }
         }
@@ -205,6 +218,7 @@ export function buildScopeSuggestions(
         id: `${dimension}:${value}`,
         dimension,
         value,
+        label,
         count,
         score,
       });
@@ -212,34 +226,42 @@ export function buildScopeSuggestions(
 
     if (trimmedQuery) {
       matches.sort(
-        (a, b) => b.score - a.score || b.count - a.count || a.value.localeCompare(b.value),
+        (a, b) => b.score - a.score || b.count - a.count || a.label.localeCompare(b.label),
       );
     }
     return matches;
   };
 
   const teams = showTeams ? scoreSingle("team", options.teams, filters.team) : [];
+  const projects = showProjects
+    ? scoreSingle(
+        "project",
+        options.projects.map((p) => String(p.id)),
+        filters.project,
+        (id) => projectNames.get(id) ?? id,
+      )
+    : [];
   const contexts = scoreSingle("context", options.contexts, filters.context);
   const milestones = scoreSingle("milestone", options.milestones, filters.milestone);
 
   if (words.length < 2) {
-    return { combined: [], teams, contexts, milestones };
+    return { combined: [], teams, projects, contexts, milestones };
   }
 
   const combinedByKey = new Map<string, ScopeCombinedMatch>();
 
-  const valuesForDim = (dim: ScopeDimension): string[] => {
+  const valuesForDim = (dim: CombinedDimension): string[] => {
     if (dim === "team") return showTeams ? options.teams : [];
     return dim === "context" ? options.contexts : options.milestones;
   };
 
-  const activeForDim = (dim: ScopeDimension): string => {
+  const activeForDim = (dim: CombinedDimension): string => {
     if (dim === "team") return filters.team;
     return dim === "context" ? filters.context : filters.milestone;
   };
 
   const tryRegisterCombined = (
-    entries: Array<{ dimension: ScopeDimension; queryPart: string }>,
+    entries: Array<{ dimension: CombinedDimension; queryPart: string }>,
   ): void => {
     const perDimMatches = entries.map(({ dimension, queryPart }) => {
       const activeVal = activeForDim(dimension);
@@ -296,7 +318,7 @@ export function buildScopeSuggestions(
     visit(0, {}, [], 0);
   };
 
-  const pairDims: Array<[ScopeDimension, ScopeDimension]> = showTeams
+  const pairDims: Array<[CombinedDimension, CombinedDimension]> = showTeams
     ? [
         ["context", "milestone"],
         ["team", "context"],
@@ -340,5 +362,5 @@ export function buildScopeSuggestions(
     .sort((a, b) => b.score - a.score || b.count - a.count || a.id.localeCompare(b.id))
     .slice(0, 4);
 
-  return { combined, teams, contexts, milestones };
+  return { combined, teams, projects, contexts, milestones };
 }

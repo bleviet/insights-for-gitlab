@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { Calendar, ChevronDown, Filter, Pencil, Search, X } from "lucide-react";
 import { resolvePresetDates } from "../lib/facets";
+import type { ProjectInfo } from "../lib/projectInventory";
 import { useCommandHandler } from "../lib/vimKeys";
 import {
   buildScopeSuggestions,
@@ -13,7 +14,7 @@ import type { GlobalFilters, IssueItem, TimePreset } from "../lib/types";
 interface ScopeBarProps {
   issues: IssueItem[];
   filters: GlobalFilters;
-  options: { teams: string[]; contexts: string[]; milestones: string[] };
+  options: { teams: string[]; contexts: string[]; milestones: string[]; projects: ProjectInfo[] };
   minDate: string;
   maxDate: string;
   matchedCount: number;
@@ -39,6 +40,7 @@ const FIXED_PRESETS: Array<[Exclude<TimePreset, "custom">, string]> = [
 
 const DIMENSION_LABELS: Record<ScopeDimension, string> = {
   team: "Team",
+  project: "Project",
   context: "Context",
   milestone: "Milestone",
 };
@@ -145,6 +147,7 @@ export function ScopeBar({
     const items: FlatScopeItem[] = [
       ...suggestions.combined,
       ...suggestions.teams,
+      ...suggestions.projects,
       ...suggestions.contexts,
       ...suggestions.milestones,
     ];
@@ -160,14 +163,22 @@ export function ScopeBar({
   }, [query, flatItems.length]);
 
   const activeTokens = useMemo(() => {
-    const tokens: Array<{ dimension: ScopeDimension; value: string }> = [];
-    if (filters.team !== "All") tokens.push({ dimension: "team", value: filters.team });
-    if (filters.context !== "All") tokens.push({ dimension: "context", value: filters.context });
+    const tokens: Array<{ dimension: ScopeDimension; value: string; label: string }> = [];
+    if (filters.team !== "All") {
+      tokens.push({ dimension: "team", value: filters.team, label: filters.team });
+    }
+    if (filters.project !== "All") {
+      const name = options.projects.find((p) => String(p.id) === filters.project)?.name;
+      tokens.push({ dimension: "project", value: filters.project, label: name ?? `Project ${filters.project}` });
+    }
+    if (filters.context !== "All") {
+      tokens.push({ dimension: "context", value: filters.context, label: filters.context });
+    }
     if (filters.milestone !== "All") {
-      tokens.push({ dimension: "milestone", value: filters.milestone });
+      tokens.push({ dimension: "milestone", value: filters.milestone, label: filters.milestone });
     }
     return tokens;
-  }, [filters.team, filters.context, filters.milestone]);
+  }, [filters.team, filters.project, filters.context, filters.milestone, options.projects]);
 
   const applyPreset = (preset: TimePreset) => {
     const dates = resolvePresetDates(preset, minDate, maxDate, filters.startDate, filters.endDate);
@@ -217,6 +228,7 @@ export function ScopeBar({
 
     const hasRemaining =
       (options.teams.length > 1 && nextFilters.team === "All") ||
+      (options.projects.length > 1 && nextFilters.project === "All") ||
       (options.contexts.length > 0 && nextFilters.context === "All") ||
       (options.milestones.length > 0 && nextFilters.milestone === "All");
 
@@ -232,6 +244,7 @@ export function ScopeBar({
     onChangeFilters({
       ...filters,
       team: "All",
+      project: "All",
       context: "All",
       milestone: "All",
     });
@@ -299,7 +312,7 @@ export function ScopeBar({
                 if (idx >= 0) setHighlightedIdx(idx);
               }}
             >
-              <span className="scope-option-label">{item.value}</span>
+              <span className="scope-option-label">{item.label}</span>
               <span className="scope-option-count">{item.count}</span>
             </button>
           );
@@ -331,13 +344,13 @@ export function ScopeBar({
               <span
                 key={token.dimension}
                 className="scope-token"
-                title={`${DIMENSION_LABELS[token.dimension]}: ${token.value}`}
+                title={`${DIMENSION_LABELS[token.dimension]}: ${token.label}`}
               >
-                <span className="scope-token-text">{token.value}</span>
+                <span className="scope-token-text">{token.label}</span>
                 <button
                   type="button"
                   className="scope-token-remove"
-                  aria-label={`Remove ${DIMENSION_LABELS[token.dimension]} ${token.value}`}
+                  aria-label={`Remove ${DIMENSION_LABELS[token.dimension]} ${token.label}`}
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={(e) => {
                     e.stopPropagation();
@@ -359,9 +372,12 @@ export function ScopeBar({
               placeholder={
                 activeTokens.length > 0
                   ? "Add scope..."
-                  : options.teams.length > 1
-                    ? "Scope: context, milestone, team..."
-                    : "Scope: context, milestone..."
+                  : `Scope: ${[
+                      "context",
+                      "milestone",
+                      ...(options.teams.length > 1 ? ["team"] : []),
+                      ...(options.projects.length > 1 ? ["project"] : []),
+                    ].join(", ")}...`
               }
               onFocus={() => {
                 setDateOpen(false);
@@ -446,6 +462,7 @@ export function ScopeBar({
               )}
 
               {renderSingleSection("Teams", suggestions.teams)}
+              {renderSingleSection("Projects", suggestions.projects)}
               {renderSingleSection("Contexts", suggestions.contexts)}
               {renderSingleSection("Milestones", suggestions.milestones)}
 
@@ -481,6 +498,7 @@ export function ScopeBar({
               {!fallbackSearchItem &&
                 suggestions.combined.length === 0 &&
                 suggestions.teams.length === 0 &&
+                suggestions.projects.length === 0 &&
                 suggestions.contexts.length === 0 &&
                 suggestions.milestones.length === 0 && (
                   <div className="scope-empty">All scope options selected.</div>

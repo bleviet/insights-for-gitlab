@@ -1,3 +1,4 @@
+import { projectLabel, type ProjectInfo } from "./projectInventory";
 import { activeSearchQuery, filterIssuesBySearch } from "./search";
 import type {
   FilterOptions,
@@ -115,10 +116,13 @@ export function withoutFacet(facets: IssueFacets, key: keyof IssueFacets): Issue
 
 export function applyPreMilestoneFilters(
   issues: IssueItem[],
-  filters: Pick<GlobalFilters, "team" | "context">,
+  filters: Pick<GlobalFilters, "team" | "project" | "context">,
 ): IssueItem[] {
   return issues.filter((issue) => {
     if (filters.team !== "All" && issue.team !== filters.team) {
+      return false;
+    }
+    if (filters.project !== "All" && String(issue.project_id) !== filters.project) {
       return false;
     }
     if (filters.context !== "All" && !issue.contexts.includes(filters.context)) {
@@ -134,6 +138,9 @@ export function applyGlobalFilters(issues: IssueItem[], filters: GlobalFilters):
 
   return issues.filter((issue) => {
     if (filters.team !== "All" && issue.team !== filters.team) {
+      return false;
+    }
+    if (filters.project !== "All" && String(issue.project_id) !== filters.project) {
       return false;
     }
     if (filters.context !== "All" && !issue.contexts.includes(filters.context)) {
@@ -265,6 +272,7 @@ export function buildFacetChips(
   globalFilters: GlobalFilters,
   defaultStartDate: string,
   defaultEndDate: string,
+  projects: ProjectInfo[] = [],
 ): FilterChip[] {
   const chips: FilterChip[] = [];
 
@@ -303,6 +311,13 @@ export function buildFacetChips(
 
   if (globalFilters.team !== "All") {
     chips.push({ kind: "sidebar", key: "team", label: `Domain / Team: ${globalFilters.team}` });
+  }
+  if (globalFilters.project !== "All") {
+    chips.push({
+      kind: "sidebar",
+      key: "project",
+      label: `Project: ${projectLabel(Number(globalFilters.project), projects)}`,
+    });
   }
   if (globalFilters.context !== "All") {
     chips.push({ kind: "sidebar", key: "context", label: `Context: ${globalFilters.context}` });
@@ -370,14 +385,15 @@ export function resolvePresetDates(
 
 export function deriveScopedFilterOptions(
   issues: IssueItem[],
-  filters: Pick<GlobalFilters, "team" | "context">,
+  filters: Pick<GlobalFilters, "team" | "project" | "context">,
   baseOptions: FilterOptions,
 ): { teams: string[]; contexts: string[]; milestones: string[] } {
   const contexts = (() => {
-    if (filters.team === "All") return baseOptions.contexts;
+    if (filters.team === "All" && filters.project === "All") return baseOptions.contexts;
     const contextSet = new Set<string>();
     for (const issue of issues) {
-      if (issue.team !== filters.team) continue;
+      if (filters.team !== "All" && issue.team !== filters.team) continue;
+      if (filters.project !== "All" && String(issue.project_id) !== filters.project) continue;
       for (const ctx of issue.contexts) {
         contextSet.add(ctx);
       }
@@ -386,12 +402,13 @@ export function deriveScopedFilterOptions(
   })();
 
   const milestones = (() => {
-    if (filters.team === "All" && filters.context === "All") {
+    if (filters.team === "All" && filters.project === "All" && filters.context === "All") {
       return baseOptions.milestones;
     }
     const milestoneSet = new Set<string>();
     for (const issue of issues) {
       if (filters.team !== "All" && issue.team !== filters.team) continue;
+      if (filters.project !== "All" && String(issue.project_id) !== filters.project) continue;
       if (filters.context !== "All" && !issue.contexts.includes(filters.context)) continue;
       if (issue.milestone) {
         milestoneSet.add(issue.milestone);
@@ -413,6 +430,9 @@ export function parseGlobalFiltersUrl(search: string): Partial<GlobalFilters> {
 
   const team = (params.get("g_team") ?? "").trim();
   if (team && team !== "All") parsed.team = team;
+
+  const project = (params.get("g_project") ?? "").trim();
+  if (/^[1-9]\d*$/.test(project)) parsed.project = project;
 
   const context = (params.get("g_context") ?? "").trim();
   if (context && context !== "All") parsed.context = context;
@@ -489,6 +509,9 @@ export function buildUrlSearch(
   if (globalFilters) {
     if (globalFilters.team && globalFilters.team !== "All") {
       params.set("g_team", globalFilters.team);
+    }
+    if (globalFilters.project && globalFilters.project !== "All") {
+      params.set("g_project", globalFilters.project);
     }
     if (globalFilters.context && globalFilters.context !== "All") {
       params.set("g_context", globalFilters.context);

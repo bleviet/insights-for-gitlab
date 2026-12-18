@@ -6,7 +6,7 @@ export interface ProjectInfo {
   count: number;
 }
 
-const URL_MARKERS = ["/-/issues/", "/issues/"];
+const URL_MARKERS = ["/-/issues/", "/-/work_items/", "/issues/"];
 
 function nameFromUrl(url: string | null): string | null {
   if (!url) return null;

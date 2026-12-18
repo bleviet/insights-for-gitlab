@@ -24,7 +24,7 @@ import {
   type JumpMarks,
 } from "../lib/jump";
 import { openExternal } from "../lib/clicks";
-import { issueReference } from "../lib/projectInventory";
+import { issueReference, type ProjectInfo } from "../lib/projectInventory";
 import { NO_REMINDERS, type RemindersApi } from "../lib/reminders";
 import { clearLayout, DEFAULT_LAYOUT, loadLayout, saveLayout, type TableLayout } from "../lib/tableColumns";
 import { useCommandHandler } from "../lib/vimKeys";
@@ -104,6 +104,8 @@ interface IssuePanelProps {
   listControls?: ReactNode;
   /** The open merge requests of each issue, by issue id, for the Merge requests column. */
   mergeRequests?: ReadonlyMap<number, readonly MergeRequestItem[]>;
+  /** The projects of the dashboard data, to name the project filter chip. */
+  projectInventory?: ProjectInfo[];
 }
 
 const NO_IDS: ReadonlySet<number> = new Set();
@@ -164,6 +166,7 @@ export function IssuePanel({
   onEditReminder,
   listControls,
   mergeRequests,
+  projectInventory,
 }: IssuePanelProps) {
   const [columnLayout, setColumnLayout] = useState<TableLayout>(loadLayout);
   const [columnPickerRequest, setColumnPickerRequest] = useState(0);
@@ -357,8 +360,8 @@ export function IssuePanel({
   );
 
   const chips = useMemo(
-    () => buildFacetChips(facets, globalFilters, defaultStartDate, defaultEndDate),
-    [facets, globalFilters, defaultStartDate, defaultEndDate],
+    () => buildFacetChips(facets, globalFilters, defaultStartDate, defaultEndDate, projectInventory),
+    [facets, globalFilters, defaultStartDate, defaultEndDate, projectInventory],
   );
 
   useEffect(() => {

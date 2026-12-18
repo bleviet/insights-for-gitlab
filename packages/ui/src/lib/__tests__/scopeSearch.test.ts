@@ -43,6 +43,7 @@ function makeIssue(partial: Partial<IssueItem>): IssueItem {
 
 const DEFAULT_FILTERS: GlobalFilters = {
   team: "All",
+  project: "All",
   context: "All",
   milestone: "All",
   startDate: "2026-01-01",
@@ -71,6 +72,7 @@ describe("scopeSearch", () => {
       teams: ["default"],
       contexts: ["project::A", "project::B"],
       milestones: ["v1.4", "v1.5"],
+      projects: [],
     };
 
     const res = buildScopeSuggestions(issues, DEFAULT_FILTERS, options, "");
@@ -91,7 +93,7 @@ describe("scopeSearch", () => {
         makeIssue({ id: 4, team: "platform", contexts: ["project::C"], milestone: "v1.5" }),
       ],
       DEFAULT_FILTERS,
-      { teams: ["default", "platform"], contexts: [...options.contexts, "project::C"], milestones: options.milestones },
+      { teams: ["default", "platform"], contexts: [...options.contexts, "project::C"], milestones: options.milestones, projects: [] },
       "",
     );
     expect(multiTeamRes.teams.map((t) => [t.value, t.count])).toEqual([
@@ -111,6 +113,7 @@ describe("scopeSearch", () => {
       teams: ["default"],
       contexts: ["project::A", "project::B"],
       milestones: ["v1.4", "v1.5"],
+      projects: [],
     };
 
     const broad = buildScopeSuggestions(issues, DEFAULT_FILTERS, options, "proj v14");
@@ -140,12 +143,50 @@ describe("scopeSearch", () => {
       teams: ["default"],
       contexts: ["project::A", "project::B"],
       milestones: ["v1.4", "v1.5"],
+      projects: [],
     };
 
     const zeroCombo = buildScopeSuggestions(issues, DEFAULT_FILTERS, options, "proj a v14");
     expect(zeroCombo.combined).toEqual([]);
 
     const unmatched = buildScopeSuggestions(issues, DEFAULT_FILTERS, options, "login crash");
-    expect(unmatched).toEqual({ combined: [], teams: [], contexts: [], milestones: [] });
+    expect(unmatched).toEqual({ combined: [], teams: [], projects: [], contexts: [], milestones: [] });
+  });
+
+  it("suggests projects by name with counts, only when there is more than one", () => {
+    const issues = [
+      makeIssue({ id: 1, project_id: 4 }),
+      makeIssue({ id: 2, project_id: 4 }),
+      makeIssue({ id: 3, project_id: 7, milestone: "v1.5" }),
+    ];
+    const options = {
+      teams: ["default"],
+      contexts: [],
+      milestones: ["v1.4", "v1.5"],
+      projects: [
+        { id: 4, name: "group/alpha", count: 2 },
+        { id: 7, name: "group/beta", count: 1 },
+      ],
+    };
+
+    const browse = buildScopeSuggestions(issues, DEFAULT_FILTERS, options, "");
+    expect(browse.projects.map((p) => [p.value, p.label, p.count])).toEqual([
+      ["4", "group/alpha", 2],
+      ["7", "group/beta", 1],
+    ]);
+
+    const byName = buildScopeSuggestions(issues, DEFAULT_FILTERS, options, "beta");
+    expect(byName.projects.map((p) => p.value)).toEqual(["7"]);
+    expect(buildScopeSuggestions(issues, DEFAULT_FILTERS, options, "7").projects).toEqual([]);
+
+    const narrowed = buildScopeSuggestions(issues, { ...DEFAULT_FILTERS, milestone: "v1.5" }, options, "");
+    expect(narrowed.projects.map((p) => [p.value, p.count])).toEqual([["7", 1]]);
+
+    const selected = buildScopeSuggestions(issues, { ...DEFAULT_FILTERS, project: "4" }, options, "");
+    expect(selected.projects.map((p) => p.value)).toEqual(["7"]);
+    expect(selected.milestones.map((m) => [m.value, m.count])).toEqual([["v1.4", 2]]);
+
+    const single = buildScopeSuggestions(issues, DEFAULT_FILTERS, { ...options, projects: options.projects.slice(0, 1) }, "");
+    expect(single.projects).toEqual([]);
   });
 });

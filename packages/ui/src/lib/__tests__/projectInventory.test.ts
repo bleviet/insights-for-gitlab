@@ -19,6 +19,12 @@ describe("buildProjectInventory", () => {
     ]);
   });
 
+  it("reads the project path from work item links", () => {
+    expect(
+      buildProjectInventory([issue(3, "https://gitlab.example.com/group/project/-/work_items/12")]),
+    ).toEqual([{ id: 3, name: "group/project", count: 1 }]);
+  });
+
   it("falls back to the project number and uses the first usable URL", () => {
     const items = buildProjectInventory([
       issue(7, null),

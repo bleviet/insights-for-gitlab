@@ -166,6 +166,7 @@ describe("facets", () => {
 
     const gf: GlobalFilters = {
       team: "default",
+      project: "All",
       context: "project::A",
       milestone: "v1",
       startDate: "2026-11-01",
@@ -188,6 +189,7 @@ describe("facets", () => {
   it("emits no state chip, since the issue state switch shows it", () => {
     const gf: GlobalFilters = {
       team: "All",
+      project: "All",
       context: "All",
       milestone: "All",
       startDate: "2026-01-01",
@@ -214,7 +216,7 @@ describe("facets", () => {
     };
 
     expect(
-      deriveScopedFilterOptions(multiTeam, { team: "alpha", context: "All" }, baseOptions),
+      deriveScopedFilterOptions(multiTeam, { team: "alpha", project: "All", context: "All" }, baseOptions),
     ).toEqual({
       teams: ["alpha", "beta"],
       contexts: ["proj::A", "proj::B"],
@@ -222,7 +224,7 @@ describe("facets", () => {
     });
 
     expect(
-      deriveScopedFilterOptions(multiTeam, { team: "alpha", context: "proj::B" }, baseOptions),
+      deriveScopedFilterOptions(multiTeam, { team: "alpha", project: "All", context: "proj::B" }, baseOptions),
     ).toEqual({
       teams: ["alpha", "beta"],
       contexts: ["proj::A", "proj::B"],
@@ -299,6 +301,7 @@ describe("facets", () => {
 describe("desc, assignee and label facets", () => {
   const globals: GlobalFilters = {
     team: "All",
+    project: "All",
     context: "All",
     milestone: "All",
     startDate: "",
@@ -412,5 +415,80 @@ describe("the list parameter", () => {
     expect(parseUrlState("?list=issues").list).toBe("issues");
     expect(parseUrlState("?list=boards").list).toBe("issues");
     expect(parseUrlState("").list).toBe("issues");
+  });
+});
+
+describe("the project scope", () => {
+  const globals: GlobalFilters = {
+    team: "All",
+    project: "All",
+    context: "All",
+    milestone: "All",
+    startDate: "",
+    endDate: "",
+    preset: "all",
+  };
+  const items = [
+    makeIssue({ id: 1, project_id: 4, contexts: ["proj::A"], milestone: "v1.0" }),
+    makeIssue({ id: 2, project_id: 4, contexts: ["proj::B"], milestone: "v1.1" }),
+    makeIssue({ id: 3, project_id: 7, contexts: ["proj::C"], milestone: "v2.0" }),
+  ];
+
+  it("filters issues by project id", () => {
+    expect(applyGlobalFilters(items, { ...globals, project: "4" }).map((i) => i.id)).toEqual([1, 2]);
+    expect(applyGlobalFilters(items, { ...globals, project: "7" }).map((i) => i.id)).toEqual([3]);
+    expect(applyGlobalFilters(items, { ...globals, project: "9" })).toEqual([]);
+    expect(applyGlobalFilters(items, globals)).toHaveLength(3);
+  });
+
+  it("round-trips through g_project and ignores values that are not project ids", () => {
+    const search = buildUrlSearch(true, null, {}, { project: "4" });
+    expect(new URLSearchParams(search).get("g_project")).toBe("4");
+    expect(parseGlobalFiltersUrl(search)).toEqual({ project: "4" });
+    expect(buildUrlSearch(true, null, {}, { project: "All" })).toBe("");
+
+    for (const bad of ["All", "0", "-3", "04", "4a", "1.5", ""]) {
+      expect(parseGlobalFiltersUrl(`?g_project=${bad}`)).toEqual({});
+    }
+  });
+
+  it("narrows the context and milestone options to the project", () => {
+    const baseOptions = {
+      teams: ["default"],
+      contexts: ["proj::A", "proj::B", "proj::C"],
+      milestones: ["v1.0", "v1.1", "v2.0"],
+      min_date: "2026-01-01",
+      max_date: "2026-11-18",
+    };
+    expect(
+      deriveScopedFilterOptions(items, { team: "All", project: "4", context: "All" }, baseOptions),
+    ).toEqual({
+      teams: ["default"],
+      contexts: ["proj::A", "proj::B"],
+      milestones: ["v1.0", "v1.1"],
+    });
+    expect(
+      deriveScopedFilterOptions(items, { team: "All", project: "7", context: "proj::C" }, baseOptions)
+        .milestones,
+    ).toEqual(["v2.0"]);
+    expect(
+      deriveScopedFilterOptions(items, { team: "All", project: "All", context: "All" }, baseOptions).contexts,
+    ).toEqual(baseOptions.contexts);
+  });
+
+  it("emits a removable chip named after the project", () => {
+    const inventory = [
+      { id: 4, name: "group/alpha", count: 2 },
+      { id: 7, name: "group/beta", count: 1 },
+    ];
+    const chips = buildFacetChips({}, { ...globals, team: "alpha", project: "7" }, "", "", inventory);
+    expect(chips.map((c) => [c.kind, c.key, c.label])).toEqual([
+      ["sidebar", "team", "Domain / Team: alpha"],
+      ["sidebar", "project", "Project: group/beta"],
+    ]);
+    expect(buildFacetChips({}, { ...globals, project: "9" }, "", "", inventory).map((c) => c.label)).toEqual([
+      "Project: Project 9",
+    ]);
+    expect(buildFacetChips({}, globals, "", "", inventory)).toEqual([]);
   });
 });

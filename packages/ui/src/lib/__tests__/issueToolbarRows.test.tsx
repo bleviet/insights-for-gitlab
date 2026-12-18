@@ -66,7 +66,7 @@ function panel(
       issues={items}
       overviewStages={["Backlog", "Review", "Done"]}
       facets={facets}
-      globalFilters={{ team: "All", context: "All", milestone: "All", startDate: "", endDate: "", preset: "all" }}
+      globalFilters={{ team: "All", project: "All", context: "All", milestone: "All", startDate: "", endDate: "", preset: "all" }}
       defaultStartDate=""
       defaultEndDate=""
       chartsVisible={false}

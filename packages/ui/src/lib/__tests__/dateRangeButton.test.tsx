@@ -9,6 +9,7 @@ const MAX = "2026-12-05";
 
 const filters = (extra: Partial<GlobalFilters> = {}): GlobalFilters => ({
   team: "All",
+  project: "All",
   context: "All",
   milestone: "All",
   startDate: MIN,
@@ -22,7 +23,7 @@ function renderBar(current: GlobalFilters, onChangeFilters = vi.fn()) {
     <ScopeBar
       issues={[issue(1)]}
       filters={current}
-      options={{ teams: ["Core"], contexts: [], milestones: [] }}
+      options={{ teams: ["Core"], contexts: [], milestones: [], projects: [] }}
       minDate={MIN}
       maxDate={MAX}
       matchedCount={1}
