@@ -85,11 +85,13 @@ Percentages are whole numbers from `formatShare` (`packages/ui/src/lib/analytics
 | Chart | Percent mode shows |
 |---|---|
 | `Open Mix` donuts | slice labels and legend items as a share of the donut total; the center stays the absolute count |
-| `Workflow State` | segment labels as a share of the stage; the right-hand number as the stage's share of the issues in all rows above the divider (closed-only rows below it: of all closed-only rows); bar geometry is unchanged |
+| `Workflow State` | segment labels as a share of the stage; the right-hand number as the stage's share of the visible issues in all rows above the divider (closed-only rows below it: of all visible closed-only rows); each stage's bar fills the full track width |
 | `Issue Quality Signals` | the right-hand number as a share of open issues. The chart is driven by `quality_signals` of open issues, so it has a bar for every signal that flags an open issue, rule findings included (`Missing Label`, `Missing Field`, `Orphan Task`, `Missing Context`); `EXCEEDS_CYCLE_TIME` applies to closed issues and has no bar |
 | `Unscheduled Milestones` | no switch; always counts |
 | Board lane priority pills | no switch; always counts (the lane title keeps the count too) |
 | `DailyVelocityChart` | unchanged |
+
+In `Workflow State`, the eye button in the panel header, before the `#` / `%` switch (`StageVisibilityPicker`), opens a popover that hides or shows single stages (`useHiddenStages`, `packages/ui/src/lib/hiddenStages.ts`, key `insights_hidden_stages`, kept per browser). Hidden stages leave the rows and the group totals.
 
 Tooltips show both the count and the share in either mode (the release rail tooltip always shows "Issues: closed/total closed (share)").
 

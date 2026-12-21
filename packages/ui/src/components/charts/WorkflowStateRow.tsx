@@ -7,6 +7,7 @@ import { ChartTooltip, type TooltipState } from "./ChartTooltip";
 interface WorkflowStateRowProps {
   issues: IssueItem[];
   stages: string[];
+  hiddenStages: string[];
   palette: Record<string, string>;
   priorityOrder: string[];
   theme: ThemeMode;
@@ -25,6 +26,7 @@ interface WorkflowStateRowProps {
 export function WorkflowStateRow({
   issues,
   stages,
+  hiddenStages,
   palette,
   priorityOrder,
   theme,
@@ -70,8 +72,10 @@ export function WorkflowStateRow({
     );
   }
 
-  const openBuckets = buckets.filter((b) => !b.isClosedOnly);
-  const closedBuckets = buckets.filter((b) => b.isClosedOnly);
+  const visibleBuckets = buckets.filter((b) => !hiddenStages.includes(b.stage));
+  const activeStageVisible = visibleBuckets.some((b) => b.stage === activeStage);
+  const openBuckets = visibleBuckets.filter((b) => !b.isClosedOnly);
+  const closedBuckets = visibleBuckets.filter((b) => b.isClosedOnly);
   const maxOpenTotal = Math.max(...openBuckets.map((b) => b.total), 1);
   const maxClosedTotal = Math.max(...closedBuckets.map((b) => b.total), 1);
   const openTotal = openBuckets.reduce((sum, b) => sum + b.total, 0);
@@ -80,7 +84,8 @@ export function WorkflowStateRow({
 
   const renderRow = (bucket: StageBarBucket, scaleMax: number, groupTotal: number) => {
     const stageMatches = activeStage === bucket.stage;
-    const stageDimmed = isStageChartFilterActive && !stageMatches;
+    const rowMax = valueMode === "percent" ? bucket.total : scaleMax;
+    const stageDimmed = isStageChartFilterActive && activeStageVisible && !stageMatches;
 
     return (
       <div
@@ -130,7 +135,7 @@ export function WorkflowStateRow({
           }}
         >
           {bucket.bars.map((bar) => {
-            const widthPct = Math.max((bar.count / scaleMax) * 100, 2);
+            const widthPct = Math.max((bar.count / rowMax) * 100, 2);
             const segmentPx = (widthPct / 100) * trackPx;
             const countStr =
               valueMode === "percent" ? formatShare(bar.count, bucket.total) : String(bar.count);
@@ -230,6 +235,11 @@ export function WorkflowStateRow({
       }}
       aria-label="Issues by workflow state"
     >
+      {visibleBuckets.length === 0 && (
+        <div style={{ color: "var(--muted)", fontSize: "0.78rem", padding: "0.4rem 0" }}>
+          All states are hidden.
+        </div>
+      )}
       {openBuckets.map((bucket) => renderRow(bucket, maxOpenTotal, openTotal))}
       {openBuckets.length > 0 && closedBuckets.length > 0 && (
         <div

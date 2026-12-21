@@ -4,6 +4,7 @@ import { buildIssueTypeDonutData, buildPriorityDonutData } from "../lib/analytic
 import { keepSearchFacets } from "../lib/facets";
 import { usePanelNav, type PanelId } from "../lib/usePanelNav";
 import { buildUnscheduledMilestonesData } from "../lib/timeline";
+import { useHiddenStages } from "../lib/hiddenStages";
 import { useValueMode } from "../lib/valueMode";
 import type {
   ActiveChartId,
@@ -24,6 +25,7 @@ import {
   type UnscheduledMode,
 } from "./charts/UnscheduledMilestonesChart";
 import { ValueModeSwitch } from "./charts/ValueModeSwitch";
+import { StageVisibilityPicker } from "./charts/StageVisibilityPicker";
 import { WorkflowStateRow } from "./charts/WorkflowStateRow";
 
 /** Panels that are not on screen while the charts are hidden. */
@@ -122,6 +124,11 @@ export function OverviewWorkspace({
   const [mixValueMode, setMixValueMode] = useValueMode("open_mix");
   const [workflowValueMode, setWorkflowValueMode] = useValueMode("workflow_state");
   const [qualityValueMode, setQualityValueMode] = useValueMode("quality_signals");
+  const [hiddenStages, toggleStage] = useHiddenStages();
+  const chartStages = useMemo(
+    () => workflowStages.filter((s) => issues.some((i) => i.stage === s)),
+    [workflowStages, issues],
+  );
   const [unscheduledMode, setUnscheduledMode] = useState<UnscheduledMode>("priority");
   const unscheduledPanelRef = useRef<HTMLDivElement | null>(null);
   const [unscheduledPopoverOpen, setUnscheduledPopoverOpen] = useState(false);
@@ -425,6 +432,11 @@ export function OverviewWorkspace({
           </span>
           <div className="insights-panel-head-right">
             {!editMode && <span className="insights-panel-meta">Open · Closed</span>}
+            <StageVisibilityPicker
+              stages={chartStages}
+              hidden={hiddenStages}
+              onToggle={toggleStage}
+            />
             <ValueModeSwitch
               chart="Workflow state"
               mode={workflowValueMode}
@@ -436,6 +448,7 @@ export function OverviewWorkspace({
         <WorkflowStateRow
           issues={issues}
           stages={workflowStages}
+          hiddenStages={hiddenStages}
           palette={palette}
           priorityOrder={priorityOrder}
           theme={theme}
