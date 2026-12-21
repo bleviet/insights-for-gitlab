@@ -250,9 +250,9 @@ describe("previewImpact", () => {
 
   it("omits rows without any issues and does not modify its inputs", () => {
     const s = setup();
-    s.draft.classification.get("type")?.set("Feature", { labels: ["type::feature"], title: [] });
-    s.draft.workflow.stages.push({ name: "Empty", labels: ["nope"], type: "waiting", description: "" });
-    s.draft.contexts.rules.push({ name: "Unused", labels: ["nope"], title: [] });
+    s.draft.classification.get("type")?.set("Feature", { labels: ["type::feature"], label_match: "any", title: [] });
+    s.draft.workflow.stages.push({ name: "Empty", labels: ["nope"], label_match: "any", type: "waiting", description: "" });
+    s.draft.contexts.rules.push({ name: "Unused", labels: ["nope"], label_match: "any", title: [] });
     const before = JSON.stringify([...s.projects]);
     const impact = preview(s);
     const names = (changes: CountChange[]) => changes.map((c) => c.name);

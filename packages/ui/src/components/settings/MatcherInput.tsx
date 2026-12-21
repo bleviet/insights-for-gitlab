@@ -1,6 +1,7 @@
 import { useMemo, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { X } from "lucide-react";
 import type { LabelInventoryItem } from "../../lib/labelInventory";
+import type { LabelMatch } from "../../lib/types";
 import { LabelPill } from "../LabelPill";
 import {
   countMatchingLabels,
@@ -19,7 +20,18 @@ interface MatcherInputProps {
   problems?: Record<number, string>;
   ariaLabel: string;
   matchCounts?: Record<string, number>;
+  /** Label match mode; the Any/All toggle shows only when `onMatchChange` is given. */
+  match?: LabelMatch;
+  /** The mode that is not stored explicitly; defaults to `any`. */
+  matchDefault?: LabelMatch;
+  onMatchChange?: (next: LabelMatch) => void;
+  matchHints?: Record<LabelMatch, string>;
 }
+
+const DEFAULT_MATCH_HINTS: Record<LabelMatch, string> = {
+  any: "Matches issues that have at least one of these labels",
+  all: "Matches only issues that have every one of these labels",
+};
 
 type MatcherOption =
   | { kind: "label"; key: string; item: LabelInventoryItem }
@@ -66,6 +78,10 @@ export function MatcherInput({
   problems,
   ariaLabel,
   matchCounts,
+  match,
+  matchDefault = "any",
+  onMatchChange,
+  matchHints = DEFAULT_MATCH_HINTS,
 }: MatcherInputProps) {
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
@@ -181,6 +197,11 @@ export function MatcherInput({
     ? `${id}-opt-${Math.min(highlighted, options.length - 1)}`
     : undefined;
   const problemEntries = Object.entries(problems ?? {});
+  const matchMode = match ?? matchDefault;
+  const showMatch =
+    kind === "label" &&
+    onMatchChange !== undefined &&
+    (value.length >= 2 || matchMode !== matchDefault);
 
   return (
     <div className="settings-matcher">
@@ -294,6 +315,26 @@ export function MatcherInput({
             </div>
           )}
         </div>
+        {showMatch && (
+          <div
+            className="insights-segmented compact settings-matcher-mode"
+            role="group"
+            aria-label={`Label match for ${ariaLabel}`}
+          >
+            {(["any", "all"] as const).map((mode) => (
+              <button
+                key={mode}
+                type="button"
+                aria-pressed={matchMode === mode}
+                title={matchHints[mode]}
+                disabled={disabled}
+                onClick={() => onMatchChange(mode)}
+              >
+                {mode === "any" ? "Any" : "All"}
+              </button>
+            ))}
+          </div>
+        )}
         {kind === "title" && !disabled && query.trim() !== "" && (
           <button
             type="button"

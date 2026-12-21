@@ -35,6 +35,26 @@ function ordered(value: unknown): unknown {
   return value;
 }
 
+/** Drops the keys added after the golden fixtures were generated. */
+function withoutLabelMatch(value: unknown): unknown {
+  if (value instanceof Map) {
+    return new Map(
+      [...(value as Map<unknown, unknown>)].map(([k, v]) => [k, withoutLabelMatch(v)]),
+    );
+  }
+  if (Array.isArray(value)) {
+    return value.map(withoutLabelMatch);
+  }
+  if (value !== null && typeof value === "object") {
+    return Object.fromEntries(
+      Object.entries(value)
+        .filter(([k]) => k !== "label_match" && k !== "required_label_match")
+        .map(([k, v]) => [k, withoutLabelMatch(v)]),
+    );
+  }
+  return value;
+}
+
 describe("rule schema (Pydantic-compatible validation)", () => {
   const dumps = JSON.parse(
     readFileSync(join(here, "../golden/rule_dumps.json"), "utf8"),
@@ -51,7 +71,7 @@ describe("rule schema (Pydantic-compatible validation)", () => {
       if (dump.rule === null) {
         expect(parsed.rule).toBeNull();
       } else {
-        expect(ordered(parsed.rule)).toEqual(dump.rule);
+        expect(ordered(withoutLabelMatch(parsed.rule))).toEqual(dump.rule);
       }
     });
   }
@@ -95,10 +115,10 @@ classification:
     Bug: {}
 `);
     expect(r.workflow.stages).toEqual([
-      { name: "Only", labels: [], type: "waiting", description: "" },
+      { name: "Only", labels: [], label_match: "any", type: "waiting", description: "" },
     ]);
-    expect(r.contexts.rules).toEqual([{ name: "Ctx", labels: [], title: [] }]);
-    expect(r.classification.get("type")?.get("Bug")).toEqual({ labels: [], title: [] });
+    expect(r.contexts.rules).toEqual([{ name: "Ctx", labels: [], label_match: "any", title: [] }]);
+    expect(r.classification.get("type")?.get("Bug")).toEqual({ labels: [], label_match: "any", title: [] });
   });
 
   it("ignores unknown fields", () => {
@@ -121,15 +141,15 @@ title_patterns:
 `);
     expect(ordered(r.classification)).toEqual([
       ["type", [
-        ["Bug", [["labels", ["type::bug", "bug-label"]], ["title", ["contains:crash", "contains:fix"]]]],
-        ["Chore", [["labels", []], ["title", ["contains:deps"]]]],
+        ["Bug", [["labels", ["type::bug", "bug-label"]], ["label_match", "any"], ["title", ["contains:crash", "contains:fix"]]]],
+        ["Chore", [["labels", []], ["label_match", "any"], ["title", ["contains:deps"]]]],
       ]],
       ["impact", [
-        ["Low", [["labels", ["impact::low"]], ["title", []]]],
-        ["Critical", [["labels", ["sev::1"]], ["title", []]]],
+        ["Low", [["labels", ["impact::low"]], ["label_match", "any"], ["title", []]]],
+        ["Critical", [["labels", ["sev::1"]], ["label_match", "any"], ["title", []]]],
       ]],
       ["priority", [
-        ["P1", [["labels", ["prio::1"]], ["title", []]]],
+        ["P1", [["labels", ["prio::1"]], ["label_match", "any"], ["title", []]]],
       ]],
     ]);
   });
@@ -172,7 +192,7 @@ contexts:
     - {prefix: "rnd::", alias: "R&D"}
 `);
     expect(migrated.contexts.rules).toEqual([
-      { name: "R&D", labels: ["contains:rnd::"], title: [] },
+      { name: "R&D", labels: ["contains:rnd::"], label_match: "any", title: [] },
     ]);
     const explicit = rule(`
 contexts:

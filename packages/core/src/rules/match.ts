@@ -2,6 +2,7 @@
  * Text matchers shared by classification, contexts, stages, and validation.
  */
 
+import type { LabelMatch } from "./loader.js";
 import { compilePythonRegex } from "./regex.js";
 
 const REGEX_PREFIX = "regex:";
@@ -35,5 +36,23 @@ export function hasAnyLabel(
 ): boolean {
   return targets.some((target) =>
     labels.some((label) => matchText(label, target)),
+  );
+}
+
+/**
+ * Label match in the given mode: `any` is `hasAnyLabel`; `all` needs at least
+ * one target and every target matched by some label.
+ */
+export function matchLabels(
+  labels: readonly string[],
+  targets: readonly string[],
+  mode: LabelMatch,
+): boolean {
+  if (mode === "any") {
+    return hasAnyLabel(labels, targets);
+  }
+  return (
+    targets.length > 0 &&
+    targets.every((target) => labels.some((label) => matchText(label, target)))
   );
 }

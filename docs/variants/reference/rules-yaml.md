@@ -58,6 +58,16 @@ issue. A `title` matcher is compared with the title. A list matches when any
 entry matches. For examples and steps, see [Match titles and use
 regex](../how-to/match-titles-and-regex.md).
 
+### Label match: any or all
+
+A list of label matchers matches with `any` by default: one matching label is
+enough. A classification value, a context rule and a stage can set
+`label_match: all`, which needs every matcher in `labels` to match some label of
+the issue. An empty `labels` list never matches in either mode. `label_match`
+applies to `labels` only; title matchers always match with any. The key is
+written to a file only when it is `all`. Any other value is a problem
+(`Input should be 'any' or 'all'`) and the file is skipped.
+
 Inside YAML strings, `\d` needs single quotes (`'regex:\d+'`) or a doubled
 backslash in double quotes (`"regex:\\d+"`).
 
@@ -142,7 +152,10 @@ classification:
 ```
 
 - Structure: category name, then value name, then `labels` and `title`, both
-  lists of matchers with default `[]`.
+  lists of matchers with default `[]`, and the optional `label_match` (`any` or
+  `all`, default `any`). With `label_match: all`, a value matches by labels only
+  when the issue has a label for every matcher; a title match still counts on
+  its own.
 - The dashboard uses the categories `type`, `impact` and `priority`. An old
   category `severity` is renamed to `impact` when there is no `impact`.
 - **Order is meaning.** For each category, Insights checks the values from top to
@@ -174,6 +187,7 @@ contexts:
 | `rules` | list | `[]` | Context rules. |
 | `rules[].name` | string, required | none | Name of the rule. Must be unique and not empty on save. |
 | `rules[].labels` | list of matchers | `[]` | A label that matches gives the issue a context named like the **label**. |
+| `rules[].label_match` | `any` or `all` | `any` | With `all`, the issue gets one context named like the **rule** when every matcher matches some label, and no context per label. |
 | `rules[].title` | list of matchers | `[]` | A title that matches gives the issue a context named like the **rule**. |
 | `require_assignment` | boolean | `false` | Flag issues that match no rule with `MISSING_CONTEXT`. |
 | `method`, `patterns` | old keys | none | See [Old keys](#old-keys). |
@@ -197,6 +211,7 @@ workflow:
 | `stages` | list | `[]` | The stages in order. |
 | `stages[].name` | string, required | none | Stage name. Must be unique and not empty on save. |
 | `stages[].labels` | list of matchers | `[]` | Labels that put an issue in this stage. Labels only, no title. |
+| `stages[].label_match` | `any` or `all` | `any` | With `all`, the issue needs a label for every matcher to be in this stage. |
 | `stages[].type` | string | `"waiting"` | The kind: `active`, `waiting` or `completed`. The app refuses any other value on save. In the editor the buttons read **Active**, **Waiting**, **Done** (`completed` in the file), and a stage you add starts as `active`. |
 | `stages[].description` | string | `""` | A short note. |
 
@@ -222,6 +237,7 @@ validation:
 | `stale_threshold_days` | integer | `30` | An open issue is stale when it was last updated more than this many whole days ago. At least 1. |
 | `max_cycle_time_days` | integer | `90` | Limit for the cycle time, which is the whole days from creation to closing. At least 1. A closed issue with a longer cycle time is flagged: `EXCEEDS_CYCLE_TIME`. |
 | `required_labels` | mapping, type name to list of matchers | `{}` | Open issues of this type need a label that matches each matcher. Finding: `MISSING_LABEL`. |
+| `required_label_match` | mapping, type name to `any` or `all` | `{}` | A type missing here is `all`: one finding per missing matcher (`Missing required label: <matcher>`). With `any`, one matching label is enough, and an issue with none gets one finding: `Missing one of the required labels: <matcher>, <matcher>`. Only types set to `any` are written to a file. |
 | `required_fields` | mapping, type name to list of field names | `{}` | Open issues of this type need these fields filled. Finding: `MISSING_FIELD`. The form offers `assignee`, `milestone`, `description`, `impact`, `priority`. A name that is not a field of the issue is skipped. |
 
 The type names in `required_labels` and `required_fields` are the value names of
@@ -257,7 +273,7 @@ the hint `Mixed type labels` already covers it.
 
 | Finding | Hint text | Summary pill |
 |---|---|---|
-| `MISSING_LABEL` | `Missing required label: <matcher>` | `Missing label` |
+| `MISSING_LABEL` | `Missing required label: <matcher>`, or `Missing one of the required labels: <matcher>, <matcher>` for a type set to `any` | `Missing label` |
 | `MISSING_FIELD` | `Missing <field> (required for <type>)` | `Missing field` |
 | `ORPHAN_TASK` | `Task references non-existent parent: <number>` | `Orphan task` |
 | `MISSING_CONTEXT` | `Issue not assigned to any context/project` | `No context` |

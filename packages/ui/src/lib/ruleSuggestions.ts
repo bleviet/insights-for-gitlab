@@ -311,6 +311,8 @@ export function applySuggestions(
       index = rows.length - 1;
     }
     const target = rows[index];
+    // A suggestion adds a synonym; on an All row it would narrow the row instead.
+    if (target.label_match === "all") continue;
     if (!target.labels.includes(pattern)) {
       rows[index] = { ...target, labels: [...target.labels, pattern] };
     }

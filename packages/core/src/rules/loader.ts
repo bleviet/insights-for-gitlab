@@ -17,8 +17,12 @@ import type { ScalarTag, Tags } from "yaml";
 
 import { compilePythonRegex } from "./regex.js";
 
+/** How a label list matches: at least one pattern (`any`) or every pattern (`all`). */
+export type LabelMatch = "any" | "all";
+
 export interface ClassificationMatch {
   labels: string[];
+  label_match: LabelMatch;
   title: string[];
 }
 
@@ -36,6 +40,7 @@ export interface TitlePatterns {
 export interface ContextRule {
   name: string;
   labels: string[];
+  label_match: LabelMatch;
   title: string[];
 }
 
@@ -54,6 +59,7 @@ export interface ContextConfig {
 export interface StageConfig {
   name: string;
   labels: string[];
+  label_match: LabelMatch;
   type: string;
   description: string;
 }
@@ -64,6 +70,8 @@ export interface WorkflowConfig {
 
 export interface ValidationConfig {
   required_labels: Map<string, string[]>;
+  /** Per issue type; an absent type requires every label (`all`). */
+  required_label_match: Map<string, LabelMatch>;
   required_fields: Map<string, string[]>;
   stale_threshold_days: number;
   max_cycle_time_days: number;
@@ -252,6 +260,16 @@ function required<T>(
   return parse(m.get(key), at(path, key), p);
 }
 
+function asLabelMatch(
+  v: unknown,
+  path: string,
+  p: Problems,
+): LabelMatch | undefined {
+  return v === "any" || v === "all"
+    ? v
+    : fail(p, path, "Input should be 'any' or 'all'");
+}
+
 function strList(v: unknown, path: string, p: Problems): string[] | undefined {
   return asList(v, path, p, asString);
 }
@@ -263,8 +281,11 @@ function parseClassificationMatch(
 ): ClassificationMatch | undefined {
   return asModel(v, path, p, (m) => {
     const labels = field(m, "labels", path, p, strList, () => []);
+    const labelMatch = field(m, "label_match", path, p, asLabelMatch, (): LabelMatch => "any");
     const title = field(m, "title", path, p, strList, () => []);
-    return labels && title ? { labels, title } : undefined;
+    return labels && labelMatch && title
+      ? { labels, label_match: labelMatch, title }
+      : undefined;
   });
 }
 
@@ -276,9 +297,10 @@ function parseContextRule(
   return asModel(v, path, p, (m) => {
     const name = required(m, "name", path, p, asString);
     const labels = field(m, "labels", path, p, strList, () => []);
+    const labelMatch = field(m, "label_match", path, p, asLabelMatch, (): LabelMatch => "any");
     const title = field(m, "title", path, p, strList, () => []);
-    return name !== undefined && labels && title
-      ? { name, labels, title }
+    return name !== undefined && labels && labelMatch && title
+      ? { name, labels, label_match: labelMatch, title }
       : undefined;
   });
 }
@@ -349,6 +371,7 @@ function parseContexts(
         rules.push({
           name: pattern.alias,
           labels: [`contains:${pattern.prefix}`],
+          label_match: "any",
           title: [],
         });
       }
@@ -370,10 +393,15 @@ function parseStage(
   return asModel(v, path, p, (m) => {
     const name = required(m, "name", path, p, asString);
     const labels = field(m, "labels", path, p, strList, () => []);
+    const labelMatch = field(m, "label_match", path, p, asLabelMatch, (): LabelMatch => "any");
     const type = field(m, "type", path, p, asString, () => "waiting");
     const description = field(m, "description", path, p, asString, () => "");
-    return name !== undefined && labels && type !== undefined && description !== undefined
-      ? { name, labels, type, description }
+    return name !== undefined &&
+      labels &&
+      labelMatch &&
+      type !== undefined &&
+      description !== undefined
+      ? { name, labels, label_match: labelMatch, type, description }
       : undefined;
   });
 }
@@ -412,6 +440,14 @@ function parseValidation(
       dictOfLists,
       () => new Map<string, string[]>(),
     );
+    const requiredLabelMatch = field(
+      m,
+      "required_label_match",
+      path,
+      p,
+      (x, xp, pp) => asDict(x, xp, pp, asLabelMatch),
+      () => new Map<string, LabelMatch>(),
+    );
     const requiredFields = field(
       m,
       "required_fields",
@@ -422,9 +458,14 @@ function parseValidation(
     );
     const stale = field(m, "stale_threshold_days", path, p, asInt, () => 30);
     const maxCycle = field(m, "max_cycle_time_days", path, p, asInt, () => 90);
-    return requiredLabels && requiredFields && stale !== undefined && maxCycle !== undefined
+    return requiredLabels &&
+      requiredLabelMatch &&
+      requiredFields &&
+      stale !== undefined &&
+      maxCycle !== undefined
       ? {
           required_labels: requiredLabels,
+          required_label_match: requiredLabelMatch,
           required_fields: requiredFields,
           stale_threshold_days: stale,
           max_cycle_time_days: maxCycle,
@@ -524,7 +565,7 @@ function migrateLegacyMappings(
     }
     let rule = values.get(value);
     if (rule === undefined) {
-      rule = { labels: [], title: [] };
+      rule = { labels: [], label_match: "any", title: [] };
       values.set(value, rule);
     }
     return rule;
@@ -591,6 +632,7 @@ function buildDomainRule(
   }));
   const validation = field(m, "validation", path, p, parseValidation, () => ({
     required_labels: new Map<string, string[]>(),
+    required_label_match: new Map<string, LabelMatch>(),
     required_fields: new Map<string, string[]>(),
     stale_threshold_days: 30,
     max_cycle_time_days: 90,

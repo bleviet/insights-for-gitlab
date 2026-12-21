@@ -464,9 +464,14 @@ export type SectionId =
   | "history"
   | "text";
 
+/** How a label list matches: at least one label (`any`) or every label (`all`). */
+export type LabelMatch = "any" | "all";
+
 export interface MatcherRule {
   name: string;
   labels: string[];
+  /** Absent means `any`. */
+  label_match?: LabelMatch;
   title: string[];
 }
 
@@ -483,12 +488,16 @@ export interface ContextsConfig {
 export interface WorkflowStage {
   name: string;
   labels: string[];
+  /** Absent means `any`. */
+  label_match?: LabelMatch;
   type: string;
   description: string;
 }
 
 export interface ValidationConfig {
   required_labels: Record<string, string[]>;
+  /** Per issue type; an absent type means `all`. */
+  required_label_match?: Record<string, LabelMatch>;
   required_fields: Record<string, string[]>;
   stale_threshold_days: number;
   max_cycle_time_days: number;

@@ -44,10 +44,10 @@ For a draft that lists projects, the dry run also covers projects that the saved
 
 1. Take the stored issues of the project
 2. Enrich metrics
-3. Apply classification mappings
+3. Apply classification mappings (a value matches when its label list matches in its `label_match` mode, `any` by default, or a title pattern matches)
 4. Rank priority by its position in the rule's classification order (`priority_rank`)
-5. Assign workflow stage and stage type
-6. Explode matching contexts into multiple logical rows
+5. Assign workflow stage and stage type (first stage whose labels match in the stage's `label_match` mode)
+6. Explode matching contexts into multiple logical rows (a rule with `label_match: all` adds one context named after the rule when every pattern matches a label; with `any`, one context per matching label)
 7. Validate issues against configured rules
 8. Merge orphan-context handling into both analytics and quality outputs
 
@@ -82,11 +82,13 @@ This preserves reporting completeness while still surfacing the data quality pro
 
 `required_labels` and `required_fields` need the `issue_type` column, which only exists when the rule set has a `classification.type` category. If it is missing and the project has an open issue, `validateIssues()` throws an `Error("<setting> needs a type classification, but the rule set defines none.")`, with `<setting>` being `required_labels` or `required_fields`.
 
+`matchLabels(labels, targets, mode)` (`rules/match.ts`) is the shared label test: `any` is `hasAnyLabel`, `all` needs at least one target and a matching label for every target. `validation.required_label_match` maps an issue type to `any` or `all`; an absent type is `all`, which flags each missing pattern separately. With `any` and a non-empty pattern list, an issue with no matching label gets one finding. `RuleStore` writes `label_match` only when it is `all` and `required_label_match` only for types set to `any`, so files without the keys round-trip unchanged.
+
 The message of each finding is the text the dashboard shows as a hint:
 
 | Code | Message |
 | :---- | :---- |
-| `MISSING_LABEL` | `Missing required label: <matcher>` |
+| `MISSING_LABEL` | `Missing required label: <matcher>`, or with `required_label_match: any`, `Missing one of the required labels: <matcher>, <matcher>` |
 | `MISSING_FIELD` | `Missing <field> (required for <type>)` |
 | `CONFLICTING_LABELS` | `Issue has conflicting type labels` |
 | `ORPHAN_TASK` | `Task references non-existent parent: <parent iid>` |

@@ -204,17 +204,23 @@ export const ruleSetBody = obj({
   project_ids: arr(int),
   team: str,
   classification: arr(
-    obj({ name: str, values: arr(obj({ name: str, labels: arr(str), title: arr(str) })) }),
+    obj({
+      name: str,
+      values: arr(obj({ name: str, labels: arr(str), label_match: str, title: arr(str) })),
+    }),
   ),
   contexts: obj({
-    rules: arr(obj({ name: str, labels: arr(str), title: arr(str) })),
+    rules: arr(obj({ name: str, labels: arr(str), label_match: str, title: arr(str) })),
     require_assignment: bool,
   }),
   workflow: obj({
-    stages: arr(obj({ name: str, labels: arr(str), type: str, description: str })),
+    stages: arr(
+      obj({ name: str, labels: arr(str), label_match: str, type: str, description: str }),
+    ),
   }),
   validation: obj({
     required_labels: rec(arr(str)),
+    required_label_match: rec(str),
     required_fields: rec(arr(str)),
     stale_threshold_days: int,
     max_cycle_time_days: int,

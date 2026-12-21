@@ -127,6 +127,8 @@ export function StagesEditor({
               ariaLabel={`Labels for stage ${stage.name || i + 1}`}
               problems={problemsWithPrefix(problems, `workflow.stages.${i}.labels`)}
               onChange={(labels) => onChange(updateAt(stages, i, { labels }))}
+              match={stage.label_match}
+              onMatchChange={(label_match) => onChange(updateAt(stages, i, { label_match }))}
             />
 
             {showDesc && (

@@ -250,6 +250,16 @@ describe("applySuggestions", () => {
     ]);
   });
 
+  it("leaves a row set to All unchanged", () => {
+    const r = rule({
+      classification: [
+        { name: "type", values: [{ name: "Bug", labels: ["a", "b"], label_match: "all", title: [] }] },
+      ],
+    });
+    const next = applySuggestions("type", r, suggestRows("type", r, inv(["type::bug", 1])));
+    expect(next.classification[0].values[0].labels).toEqual(["a", "b"]);
+  });
+
   it("creates stages with the proposed kind", () => {
     const chosen = suggestRows("stages", rule(), inv(["workflow::done", 1]));
     const next = applySuggestions("stages", rule(), chosen);

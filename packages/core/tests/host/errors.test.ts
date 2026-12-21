@@ -101,7 +101,7 @@ describe("rule body", () => {
     const body: RuleSetBody = {
       ...ruleToBody(defaultRule()),
       classification: [
-        { name: "type", values: [{ name: "Bug", labels: [], title: [] }, { name: "Bug", labels: [], title: [] }] },
+        { name: "type", values: [{ name: "Bug", labels: [], label_match: "any", title: [] }, { name: "Bug", labels: [], label_match: "any", title: [] }] },
         { name: "type", values: [] },
       ],
     };

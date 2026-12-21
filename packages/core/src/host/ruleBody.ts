@@ -4,14 +4,15 @@
  */
 
 import { defaultRule } from "../rules/loader.js";
-import type { ClassificationMatch, DomainRule } from "../rules/loader.js";
+import type { ClassificationMatch, DomainRule, LabelMatch } from "../rules/loader.js";
 import type { RuleSetProblem } from "../rules/store.js";
-import { anyDict, asObject, bool, dict, field, int, list, str } from "./parse.js";
+import { anyDict, asObject, bool, dict, field, int, list, oneOf, str } from "./parse.js";
 import type { Issue, Loc, Parser } from "./parse.js";
 
 export interface ClassificationValueBody {
   name: string;
   labels: string[];
+  label_match: LabelMatch;
   title: string[];
 }
 
@@ -23,12 +24,14 @@ export interface ClassificationCategoryBody {
 export interface ContextRuleBody {
   name: string;
   labels: string[];
+  label_match: LabelMatch;
   title: string[];
 }
 
 export interface WorkflowStageBody {
   name: string;
   labels: string[];
+  label_match: LabelMatch;
   type: string;
   description: string;
 }
@@ -41,6 +44,7 @@ export interface RuleSetBody {
   workflow: { stages: WorkflowStageBody[] };
   validation: {
     required_labels: Record<string, string[]>;
+    required_label_match: Record<string, LabelMatch>;
     required_fields: Record<string, string[]>;
     stale_threshold_days: number;
     max_cycle_time_days: number;
@@ -49,6 +53,7 @@ export interface RuleSetBody {
 }
 
 const strings = list(str);
+const labelMatch = oneOf<LabelMatch>("any", "all");
 
 /** Wraps a field-by-field model parser into a `Parser`; any missing field yields undefined. */
 function model<T>(build: (obj: Record<string, unknown>, loc: Loc, issues: Issue[]) => T | undefined): Parser<T> {
@@ -61,10 +66,14 @@ function model<T>(build: (obj: Record<string, unknown>, loc: Loc, issues: Issue[
 const classificationValue = model<ClassificationValueBody>((o, loc, issues) => {
   const name = field(o, "name", loc, issues, str);
   const labels = field(o, "labels", loc, issues, strings, () => []);
+  const match = field(o, "label_match", loc, issues, labelMatch, (): LabelMatch => "any");
   const title = field(o, "title", loc, issues, strings, () => []);
-  return name === undefined || labels === undefined || title === undefined
+  return name === undefined ||
+    labels === undefined ||
+    match === undefined ||
+    title === undefined
     ? undefined
-    : { name, labels, title };
+    : { name, labels, label_match: match, title };
 });
 
 const classificationCategory = model<ClassificationCategoryBody>((o, loc, issues) => {
@@ -76,10 +85,14 @@ const classificationCategory = model<ClassificationCategoryBody>((o, loc, issues
 const contextRule = model<ContextRuleBody>((o, loc, issues) => {
   const name = field(o, "name", loc, issues, str);
   const labels = field(o, "labels", loc, issues, strings, () => []);
+  const match = field(o, "label_match", loc, issues, labelMatch, (): LabelMatch => "any");
   const title = field(o, "title", loc, issues, strings, () => []);
-  return name === undefined || labels === undefined || title === undefined
+  return name === undefined ||
+    labels === undefined ||
+    match === undefined ||
+    title === undefined
     ? undefined
-    : { name, labels, title };
+    : { name, labels, label_match: match, title };
 });
 
 const contexts = model<RuleSetBody["contexts"]>((o, loc, issues) => {
@@ -93,14 +106,16 @@ const contexts = model<RuleSetBody["contexts"]>((o, loc, issues) => {
 const workflowStage = model<WorkflowStageBody>((o, loc, issues) => {
   const name = field(o, "name", loc, issues, str);
   const labels = field(o, "labels", loc, issues, strings, () => []);
+  const match = field(o, "label_match", loc, issues, labelMatch, (): LabelMatch => "any");
   const type = field(o, "type", loc, issues, str, () => "waiting");
   const description = field(o, "description", loc, issues, str, () => "");
   return name === undefined ||
     labels === undefined ||
+    match === undefined ||
     type === undefined ||
     description === undefined
     ? undefined
-    : { name, labels, type, description };
+    : { name, labels, label_match: match, type, description };
 });
 
 const workflow = model<RuleSetBody["workflow"]>((o, loc, issues) => {
@@ -110,16 +125,19 @@ const workflow = model<RuleSetBody["workflow"]>((o, loc, issues) => {
 
 const validation = model<RuleSetBody["validation"]>((o, loc, issues) => {
   const requiredLabels = field(o, "required_labels", loc, issues, dict(strings), () => ({}));
+  const requiredMatch = field(o, "required_label_match", loc, issues, dict(labelMatch), () => ({}));
   const requiredFields = field(o, "required_fields", loc, issues, dict(strings), () => ({}));
   const stale = field(o, "stale_threshold_days", loc, issues, int, () => 30);
   const cycle = field(o, "max_cycle_time_days", loc, issues, int, () => 90);
   return requiredLabels === undefined ||
+    requiredMatch === undefined ||
     requiredFields === undefined ||
     stale === undefined ||
     cycle === undefined
     ? undefined
     : {
         required_labels: requiredLabels,
+        required_label_match: requiredMatch,
         required_fields: requiredFields,
         stale_threshold_days: stale,
         max_cycle_time_days: cycle,
@@ -166,6 +184,7 @@ export function ruleToBody(rule: DomainRule): RuleSetBody {
       values: [...values].map(([name, match]) => ({
         name,
         labels: [...match.labels],
+        label_match: match.label_match,
         title: [...match.title],
       })),
     })),
@@ -173,6 +192,7 @@ export function ruleToBody(rule: DomainRule): RuleSetBody {
       rules: rule.contexts.rules.map((c) => ({
         name: c.name,
         labels: [...c.labels],
+        label_match: c.label_match,
         title: [...c.title],
       })),
       require_assignment: rule.contexts.require_assignment,
@@ -181,12 +201,16 @@ export function ruleToBody(rule: DomainRule): RuleSetBody {
       stages: rule.workflow.stages.map((s) => ({
         name: s.name,
         labels: [...s.labels],
+        label_match: s.label_match,
         type: s.type,
         description: s.description,
       })),
     },
     validation: {
       required_labels: mapToRecord(rule.validation.required_labels),
+      required_label_match: Object.fromEntries(
+        [...rule.validation.required_label_match].filter(([, mode]) => mode === "any"),
+      ),
       required_fields: mapToRecord(rule.validation.required_fields),
       stale_threshold_days: rule.validation.stale_threshold_days,
       max_cycle_time_days: rule.validation.max_cycle_time_days,
@@ -211,7 +235,11 @@ export function bodyToRule(body: RuleSetBody): DomainRule {
         new Map<string, ClassificationMatch>(
           category.values.map((value) => [
             value.name,
-            { labels: [...value.labels], title: [...value.title] },
+            {
+              labels: [...value.labels],
+              label_match: value.label_match,
+              title: [...value.title],
+            },
           ]),
         ),
       ]),
@@ -221,6 +249,7 @@ export function bodyToRule(body: RuleSetBody): DomainRule {
       rules: body.contexts.rules.map((c) => ({
         name: c.name,
         labels: [...c.labels],
+        label_match: c.label_match,
         title: [...c.title],
       })),
       require_assignment: body.contexts.require_assignment,
@@ -229,12 +258,14 @@ export function bodyToRule(body: RuleSetBody): DomainRule {
       stages: body.workflow.stages.map((s) => ({
         name: s.name,
         labels: [...s.labels],
+        label_match: s.label_match,
         type: s.type,
         description: s.description,
       })),
     },
     validation: {
       required_labels: recordToMap(body.validation.required_labels),
+      required_label_match: new Map(Object.entries(body.validation.required_label_match)),
       required_fields: recordToMap(body.validation.required_fields),
       stale_threshold_days: body.validation.stale_threshold_days,
       max_cycle_time_days: body.validation.max_cycle_time_days,

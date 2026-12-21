@@ -77,6 +77,20 @@ Contexts are the exception. They answer a different question: "which areas does
 this concern?" An issue can concern two areas, so it can have several contexts,
 and the order does not matter.
 
+## Any label or all labels
+
+A row with several label matchers matches an issue that has any one of them.
+That is the default, and it suits a row that groups synonyms such as `bug` and
+`defect`. When a row should mean a combination, such as `backend` together with
+`security`, set the row to **All** in the editor (`label_match: all` in the
+file). An All row matches only when the issue has a label for every matcher.
+Title words are not affected: a matching title word still matches the row. A
+context set to All adds one context named after the rule, not one per label.
+
+Required labels in the quality settings work the other way round. They default
+to **All**, because a list of required labels reads as a checklist. Set a type to
+**Any** when one of several labels is enough.
+
 ## Why labels are matched exactly
 
 A plain label matcher means "equal to". `bug` does not match `Bug` or `bugfix`.

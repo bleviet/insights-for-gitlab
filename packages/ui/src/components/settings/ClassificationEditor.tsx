@@ -145,6 +145,8 @@ export function ClassificationEditor({
               ariaLabel={`Labels for ${row.name || `${copy.noun} ${i + 1}`}`}
               problems={problemsWithPrefix(problems, `${base}.${i}.labels`)}
               onChange={(labels) => onChange(updateAt(rows, i, { labels }))}
+              match={row.label_match}
+              onMatchChange={(label_match) => onChange(updateAt(rows, i, { label_match }))}
             />
 
             {category === "type" &&

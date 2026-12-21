@@ -66,10 +66,11 @@ const TITLES: Record<RulePopoverId, string> = {
 };
 
 const SUBTITLES: Partial<Record<RulePopoverId, string>> = {
-  mix: "First matching row wins. Order also sets priority rank.",
-  stages: "Board columns in order. Unmatched open issues land in Backlog.",
-  contexts: "Issues can belong to multiple contexts.",
-  impact: "First matching row wins.",
+  mix: "First matching row wins. Order also sets priority rank. A row matches any of its labels unless set to All.",
+  stages: "Board columns in order. Unmatched open issues land in Backlog. A stage matches any of its labels unless set to All.",
+  contexts: "Issues can belong to multiple contexts. With All, the issue needs every label and gets one context.",
+  quality: "Required labels need every label unless a type is set to Any.",
+  impact: "First matching row wins. A row matches any of its labels unless set to All.",
 };
 
 export function RuleEditorPopover({

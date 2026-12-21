@@ -1,6 +1,6 @@
 export { compilePythonRegex, translatePythonRegex } from "./regex.js";
 export type { CompiledRegex, RegexTranslation } from "./regex.js";
-export { hasAnyLabel, matchText } from "./match.js";
+export { hasAnyLabel, matchLabels, matchText } from "./match.js";
 export { defaultRule, loadRules, parseRuleFile } from "./loader.js";
 export type {
   ClassificationMatch,
@@ -9,6 +9,7 @@ export type {
   ContextRule,
   DomainRule,
   LabelMappings,
+  LabelMatch,
   RuleFile,
   RuleParseResult,
   RuleProblem,

@@ -27,7 +27,7 @@ import { parseDocument } from "yaml";
 
 import type { RuleFileStore } from "../adapters.js";
 import { defaultRule, loadRules, parseRuleFile } from "./loader.js";
-import type { DomainRule, RuleFile } from "./loader.js";
+import type { DomainRule, LabelMatch, RuleFile } from "./loader.js";
 import { compilePythonRegex } from "./regex.js";
 
 export const HISTORY_DIR_NAME = ".history";
@@ -652,6 +652,26 @@ function plainToYaml(value: unknown): YamlValue {
   throw new TypeError(`Cannot write ${typeof value} value to a rule file`);
 }
 
+/** `label_match: all` is written only when set; `any` is the default. */
+function labelMatchEntry(match: LabelMatch): [string, YamlValue][] {
+  return match === "all" ? [["label_match", "all"]] : [];
+}
+
+/** Only types set to `any` are written; `all` is the default. */
+function requiredLabelMatchEntry(
+  match: ReadonlyMap<string, LabelMatch>,
+): [string, YamlValue][] {
+  const anyTypes = [...match].filter(([, mode]) => mode === "any");
+  return anyTypes.length === 0
+    ? []
+    : [
+        [
+          "required_label_match",
+          new Map<string, YamlValue>(anyTypes.map(([type]) => [type, "any"])),
+        ],
+      ];
+}
+
 function ruleToYamlTree(rule: DomainRule): YamlValue {
   const classification = new Map<string, YamlValue>();
   for (const [category, values] of rule.classification) {
@@ -661,6 +681,7 @@ function ruleToYamlTree(rule: DomainRule): YamlValue {
         value,
         new Map<string, YamlValue>([
           ["labels", stringList(match.labels)],
+          ...labelMatchEntry(match.label_match),
           ["title", stringList(match.title)],
         ]),
       );
@@ -685,6 +706,7 @@ function ruleToYamlTree(rule: DomainRule): YamlValue {
               new Map<string, YamlValue>([
                 ["name", context.name],
                 ["labels", stringList(context.labels)],
+                ...labelMatchEntry(context.label_match),
                 ["title", stringList(context.title)],
               ]),
           ),
@@ -702,6 +724,7 @@ function ruleToYamlTree(rule: DomainRule): YamlValue {
               new Map<string, YamlValue>([
                 ["name", stage.name],
                 ["labels", stringList(stage.labels)],
+                ...labelMatchEntry(stage.label_match),
                 ["type", stage.type],
                 ["description", stage.description],
               ]),
@@ -713,6 +736,7 @@ function ruleToYamlTree(rule: DomainRule): YamlValue {
       "validation",
       new Map<string, YamlValue>([
         ["required_labels", stringListMap(rule.validation.required_labels)],
+        ...requiredLabelMatchEntry(rule.validation.required_label_match),
         ["required_fields", stringListMap(rule.validation.required_fields)],
         ["stale_threshold_days", rule.validation.stale_threshold_days],
         ["max_cycle_time_days", rule.validation.max_cycle_time_days],

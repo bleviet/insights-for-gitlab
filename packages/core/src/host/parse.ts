@@ -37,6 +37,19 @@ export const bool: Parser<boolean> = (value, loc, issues) =>
     ? value
     : typeIssue("bool_type", "Input should be a valid boolean", loc, value, issues);
 
+/** One of a fixed set of strings (pydantic `Literal`). */
+export function oneOf<T extends string>(...allowed: readonly T[]): Parser<T> {
+  return (value, loc, issues) =>
+    allowed.find((candidate) => candidate === value) ??
+    typeIssue(
+      "literal_error",
+      `Input should be ${allowed.map((a) => `'${a}'`).join(" or ")}`,
+      loc,
+      value,
+      issues,
+    );
+}
+
 export function list<T>(item: Parser<T>): Parser<T[]> {
   return (value, loc, issues) => {
     if (!Array.isArray(value)) {

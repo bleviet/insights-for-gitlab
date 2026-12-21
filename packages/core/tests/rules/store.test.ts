@@ -23,7 +23,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { NodeRuleFileStore } from "../../src/fs/nodeRuleFileStore.js";
 import { defaultRule, parseRuleFile } from "../../src/rules/loader.js";
-import type { DomainRule } from "../../src/rules/loader.js";
+import type { ClassificationMatch, DomainRule } from "../../src/rules/loader.js";
 import {
   InvalidRuleSetNameError,
   RevisionConflictError,
@@ -73,8 +73,8 @@ function rule(overrides: Partial<DomainRule> = {}): DomainRule {
   return { ...defaultRule(), ...overrides };
 }
 
-function match(labels: string[] = [], title: string[] = []) {
-  return { labels, title };
+function match(labels: string[] = [], title: string[] = []): ClassificationMatch {
+  return { labels, label_match: "any", title };
 }
 
 function json<T>(file: string): T {
@@ -174,6 +174,7 @@ contexts:
     const reloaded = load(text);
     expect(reloaded.classification.get("type")?.get("Bug")).toEqual({
       labels: ["type::bug"],
+      label_match: "any",
       title: ["contains:fix"],
     });
     expect(reloaded.contexts.rules.map((c) => c.name)).toEqual(["R&D"]);
@@ -265,9 +266,9 @@ describe("validate_rule_set", () => {
       classification: new Map([["type", new Map([[" ", match(["regex:("])]])]]),
     });
     r.workflow.stages.push(
-      { name: "", labels: ["contains:"], type: "waiting", description: "" },
-      { name: "A", labels: [], type: "bogus", description: "" },
-      { name: "A", labels: [], type: "waiting", description: "" },
+      { name: "", labels: ["contains:"], label_match: "any", type: "waiting", description: "" },
+      { name: "A", labels: [], label_match: "any", type: "bogus", description: "" },
+      { name: "A", labels: [], label_match: "any", type: "waiting", description: "" },
     );
     r.validation.stale_threshold_days = 0;
     r.validation.max_cycle_time_days = 0;

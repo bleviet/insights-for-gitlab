@@ -8,7 +8,7 @@
  */
 
 import type { DomainRule } from "./loader.js";
-import { hasAnyLabel } from "./match.js";
+import { hasAnyLabel, matchLabels } from "./match.js";
 import type { IssueRow } from "./enricher.js";
 
 export const ErrorCodes = {
@@ -76,6 +76,18 @@ export function validateIssues(
       throw new Error(MISSING_TYPE_MESSAGE("required_labels"));
     }
     const ofType = open.filter((row) => row.issue_type === issueType);
+    if (
+      patterns.length > 0 &&
+      rule.validation.required_label_match.get(issueType) === "any"
+    ) {
+      const message = `Missing one of the required labels: ${patterns.join(", ")}`;
+      for (const row of ofType) {
+        if (!matchLabels(row.labels, patterns, "any")) {
+          flag(row, ErrorCodes.MISSING_LABEL, message);
+        }
+      }
+      continue;
+    }
     for (const pattern of patterns) {
       for (const row of ofType) {
         if (!hasAnyLabel(row.labels, [pattern])) {

@@ -91,6 +91,8 @@ export function ContextsEditor({
               ariaLabel={`Labels for context ${row.name || i + 1}`}
               problems={problemsWithPrefix(problems, `contexts.rules.${i}.labels`)}
               onChange={(labels) => setRows(updateAt(rows, i, { labels }))}
+              match={row.label_match}
+              onMatchChange={(label_match) => setRows(updateAt(rows, i, { label_match }))}
             />
 
             {showTitle ? (

@@ -7,7 +7,7 @@
 
 import type { IssueHistoryEvent, IssueState, RawIssue } from "../types.js";
 import type { DomainRule } from "./loader.js";
-import { hasAnyLabel, matchText } from "./match.js";
+import { matchLabels, matchText } from "./match.js";
 
 export type Cell =
   | string
@@ -118,7 +118,7 @@ export function applyClassification(
         if (column[i] !== null) {
           return;
         }
-        const labelMatch = hasAnyLabel(row.labels, match.labels);
+        const labelMatch = matchLabels(row.labels, match.labels, match.label_match);
         const titleMatch =
           match.title.length > 0 &&
           match.title.some((pattern) => matchText(row.title, pattern));
@@ -226,7 +226,7 @@ export function enrichWorkflowStage(
 
   const nowMs = now.getTime();
   const stageIndex = (labels: readonly string[]): number =>
-    stages.findIndex((stage) => hasAnyLabel(labels, stage.labels));
+    stages.findIndex((stage) => matchLabels(labels, stage.labels, stage.label_match));
   const enteredAt = (row: IssueRow): string => {
     if (row.state === "closed") return row.closed_at ?? row.updated_at;
     const events = histories.get(row.id);
@@ -282,10 +282,17 @@ function matchContexts(row: IssueRow, rule: DomainRule): ContextMatch[] {
   };
 
   for (const ctx of rule.contexts.rules) {
-    for (const pattern of ctx.labels) {
-      for (const label of labels) {
-        if (matchText(label, pattern)) {
-          add(label, ctx.name);
+    if (ctx.label_match === "all") {
+      // A combination is one concept: one context named after the rule.
+      if (matchLabels(labels, ctx.labels, "all")) {
+        add(ctx.name, ctx.name);
+      }
+    } else {
+      for (const pattern of ctx.labels) {
+        for (const label of labels) {
+          if (matchText(label, pattern)) {
+            add(label, ctx.name);
+          }
         }
       }
     }

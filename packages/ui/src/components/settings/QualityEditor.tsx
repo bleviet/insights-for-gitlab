@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import type { LabelInventoryItem } from "../../lib/labelInventory";
 import { getCategory, problemsWithPrefix } from "../../lib/ruleDraft";
-import type { CountChange, RuleSetBody, ValidationConfig } from "../../lib/types";
+import type { CountChange, LabelMatch, RuleSetBody, ValidationConfig } from "../../lib/types";
 import { MatcherInput } from "./MatcherInput";
 
 const FIELD_OPTIONS: Array<[string, string]> = [
@@ -27,6 +27,11 @@ function withKey<T>(record: Record<string, T[]>, key: string, list: T[]): Record
   else delete next[key];
   return next;
 }
+
+const REQUIRED_MATCH_HINTS: Record<LabelMatch, string> = {
+  any: "At least one listed label is required",
+  all: "Each listed label is required",
+};
 
 export function QualityEditor({
   rule,
@@ -182,6 +187,15 @@ export function QualityEditor({
                   required_labels: withKey(validation.required_labels, type, next),
                 })
               }
+              match={validation.required_label_match?.[type] ?? "all"}
+              matchDefault="all"
+              matchHints={REQUIRED_MATCH_HINTS}
+              onMatchChange={(mode) => {
+                const next = { ...validation.required_label_match };
+                if (mode === "any") next[type] = "any";
+                else delete next[type];
+                onChange({ ...validation, required_label_match: next });
+              }}
             />
           </div>
         );
