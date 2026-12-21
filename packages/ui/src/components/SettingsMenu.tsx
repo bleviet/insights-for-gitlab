@@ -1,12 +1,21 @@
 import { useEffect, useRef, useState, type FocusEvent, type KeyboardEvent } from "react";
-import { Settings, Shield, X } from "lucide-react";
+import { ChevronLeft, Eye, EyeOff, Settings, Shield, X } from "lucide-react";
 import { IS_DEMO } from "../lib/api";
+import { CHART_CHOICES } from "../lib/hiddenCharts";
+import type { PanelId } from "../lib/usePanelNav";
 import type { ThemeMode } from "../lib/types";
 import { getUiTheme, type UiThemeId } from "../lib/uiThemes";
 import { ThemePicker } from "./ThemePicker";
 import { UnlockForm } from "./settings/UnlockForm";
 
-type View = "menu" | "appearance";
+type View = "menu" | "appearance" | "charts";
+
+/** The menu item that opens a view, so the menu returning from it focuses that item. */
+const VIEW_ITEM: Record<View, string | null> = {
+  menu: null,
+  appearance: "[data-appearance-item]",
+  charts: "[data-charts-item]",
+};
 
 interface SettingsMenuProps {
   theme: ThemeMode;
@@ -15,6 +24,8 @@ interface SettingsMenuProps {
   editMode: boolean;
   unlockPopoverOpen: boolean;
   shortcutsEnabled?: boolean;
+  hiddenCharts?: readonly PanelId[];
+  onToggleChart?: (id: PanelId) => void;
   onChangeTheme: (mode: ThemeMode) => void;
   onChangeColorTheme: (themeId: UiThemeId) => void;
   onChangeShortcuts?: (enabled: boolean) => void;
@@ -38,6 +49,8 @@ export function SettingsMenu({
   editMode,
   unlockPopoverOpen,
   shortcutsEnabled = true,
+  hiddenCharts = [],
+  onToggleChart,
   onChangeTheme,
   onChangeColorTheme,
   onChangeShortcuts,
@@ -53,7 +66,7 @@ export function SettingsMenu({
   const anchorRef = useRef<HTMLDivElement | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
-  /** The view of the last effect: the menu returning from the appearance panel focuses the item that opened it. */
+  /** The view of the last effect: the menu returning from a panel focuses the item that opened it. */
   const lastView = useRef<View>("menu");
 
   useEffect(() => {
@@ -62,10 +75,14 @@ export function SettingsMenu({
       anchorRef.current?.querySelector<HTMLElement>(".theme-picker-panel button")?.focus();
       return;
     }
-    const target =
-      lastView.current === "appearance"
-        ? menuRef.current?.querySelector<HTMLElement>("[data-appearance-item]")
-        : menuRef.current?.querySelector<HTMLElement>('[role^="menuitem"]');
+    if (view === "charts") {
+      anchorRef.current?.querySelector<HTMLElement>(".charts-panel [aria-pressed]")?.focus();
+      return;
+    }
+    const returnItem = VIEW_ITEM[lastView.current];
+    const target = returnItem
+      ? menuRef.current?.querySelector<HTMLElement>(returnItem)
+      : menuRef.current?.querySelector<HTMLElement>('[role^="menuitem"]');
     target?.focus();
   }, [open, view]);
 
@@ -119,8 +136,8 @@ export function SettingsMenu({
   const onKeyDown = (e: KeyboardEvent) => {
     if (e.key !== "Escape" || !open) return;
     e.preventDefault();
-    // The appearance panel goes back to the menu, which is where it came from.
-    if (view === "appearance") setView("menu");
+    // A panel goes back to the menu, which is where it came from.
+    if (view !== "menu") setView("menu");
     else close();
   };
   // The focus moving to another element outside closes it; a blur without a target does not.
@@ -174,6 +191,57 @@ export function SettingsMenu({
         </div>
       )}
 
+      {open && view === "charts" && (
+        <div className="scope-popover theme-picker-popover">
+          <div className="charts-panel" role="dialog" aria-label="Charts">
+            <div className="scope-popover-head">
+              <span className="insights-panel-title">Charts</span>
+              <button
+                type="button"
+                className="insights-icon-btn rule-popover-close"
+                aria-label="Back"
+                onClick={() => setView("menu")}
+              >
+                <ChevronLeft size={12} aria-hidden="true" />
+              </button>
+            </div>
+            <div style={{ display: "flex", flexDirection: "column", gap: "0.15rem" }}>
+              {CHART_CHOICES.map(({ id, name }) => {
+                const visible = !hiddenCharts.includes(id);
+                const label = `${visible ? "Hide" : "Show"} ${name}`;
+                const Icon = visible ? Eye : EyeOff;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-pressed={visible}
+                    aria-label={label}
+                    title={label}
+                    onClick={() => onToggleChart?.(id)}
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "0.4rem",
+                      border: "none",
+                      background: "transparent",
+                      padding: "0.25rem 0.2rem",
+                      fontSize: "0.78rem",
+                      textAlign: "left",
+                      color: visible ? "var(--text)" : "var(--muted)",
+                      textDecoration: visible ? "none" : "line-through",
+                      cursor: "pointer",
+                    }}
+                  >
+                    <Icon size={14} aria-hidden="true" style={{ flexShrink: 0 }} />
+                    <span>{name}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
       {open && view === "menu" && (
         <div className="scope-popover settings-popover">
           <div ref={menuRef} className="account-menu" role="menu" aria-label="Settings" onKeyDown={onMenuKeyDown}>
@@ -197,6 +265,21 @@ export function SettingsMenu({
                 {current.name}
               </span>
             </button>
+            {onToggleChart && (
+              <button
+                type="button"
+                role="menuitem"
+                className="account-item"
+                aria-haspopup="dialog"
+                data-charts-item=""
+                onClick={() => setView("charts")}
+              >
+                <span>Charts…</span>
+                <span className="settings-item-hint" aria-hidden="true">
+                  {hiddenCharts.length > 0 ? `${hiddenCharts.length} hidden` : "All shown"}
+                </span>
+              </button>
+            )}
             {onChangeShortcuts && (
               <button
                 type="button"

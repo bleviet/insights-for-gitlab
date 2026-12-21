@@ -212,6 +212,57 @@ describe("settings menu", () => {
   });
 });
 
+describe("charts view", () => {
+  beforeEach(() => {
+    demo.on = false;
+  });
+
+  const chartsItem = (menu: HTMLElement) => within(menu).getByRole("menuitem", { name: /^Charts…/ });
+
+  it("shows how many charts are hidden", () => {
+    const { rerender } = render(<TopBar {...props({ hiddenCharts: [], onToggleChart: vi.fn() })} />);
+    const item = chartsItem(openMenu());
+    expect(item).toHaveAttribute("aria-haspopup", "dialog");
+    expect(item.textContent).toBe("Charts…All shown");
+    rerender(<TopBar {...props({ hiddenCharts: ["mix", "quality"], onToggleChart: vi.fn() })} />);
+    expect(chartsItem(screen.getByRole("menu", { name: "Settings" })).textContent).toBe("Charts…2 hidden");
+  });
+
+  it("has no Charts item without a toggle handler", () => {
+    render(<TopBar {...props()} />);
+    expect(within(openMenu()).queryByRole("menuitem", { name: /^Charts…/ })).toBeNull();
+  });
+
+  it("lists every chart, toggles one and stays open", () => {
+    const onToggleChart = vi.fn();
+    render(<TopBar {...props({ hiddenCharts: ["velocity"], onToggleChart })} />);
+    fireEvent.click(chartsItem(openMenu()));
+    const panel = screen.getByRole("dialog", { name: "Charts" });
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(within(panel).getAllByRole("button", { pressed: true }).length).toBe(5);
+    expect(within(panel).getByRole("button", { name: "Hide Releases" })).toHaveFocus();
+    fireEvent.click(within(panel).getByRole("button", { name: "Hide Open Mix" }));
+    expect(onToggleChart).toHaveBeenCalledWith("mix");
+    expect(within(panel).getByRole("button", { name: "Show Daily New vs. Closed" })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+    expect(screen.getByRole("dialog", { name: "Charts" })).toBeInTheDocument();
+  });
+
+  it("goes back with the Back button or Escape onto the Charts item", () => {
+    render(<TopBar {...props({ onToggleChart: vi.fn() })} />);
+    fireEvent.click(chartsItem(openMenu()));
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(chartsItem(screen.getByRole("menu", { name: "Settings" }))).toHaveFocus();
+
+    fireEvent.click(chartsItem(screen.getByRole("menu", { name: "Settings" })));
+    fireEvent.keyDown(screen.getByRole("button", { name: "Hide Releases" }), { key: "Escape" });
+    expect(screen.queryByRole("dialog", { name: "Charts" })).toBeNull();
+    expect(chartsItem(screen.getByRole("menu", { name: "Settings" }))).toHaveFocus();
+  });
+});
+
 describe("editing chip", () => {
   beforeEach(() => {
     demo.on = false;

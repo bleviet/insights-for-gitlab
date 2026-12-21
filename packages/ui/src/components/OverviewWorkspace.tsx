@@ -1,9 +1,10 @@
 import { BarChart3, ChevronLeft, ChevronRight, ChevronUp, Pencil, X } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { buildIssueTypeDonutData, buildPriorityDonutData } from "../lib/analytics";
 import { keepSearchFacets } from "../lib/facets";
 import { usePanelNav, type PanelId } from "../lib/usePanelNav";
 import { buildUnscheduledMilestonesData } from "../lib/timeline";
+import { STRIP_CHARTS } from "../lib/hiddenCharts";
 import { useHiddenStages } from "../lib/hiddenStages";
 import { useValueMode } from "../lib/valueMode";
 import type {
@@ -35,6 +36,8 @@ const CHARTS_REGION_ID = "analytics-charts";
 
 interface OverviewWorkspaceProps {
   chartsVisible: boolean;
+  /** Charts the user hid in Settings; they are not rendered and not numbered. */
+  hiddenCharts?: readonly PanelId[];
   viewMode: IssueViewMode;
   issues: IssueItem[];
   timelineIssues: IssueItem[];
@@ -68,6 +71,7 @@ interface OverviewWorkspaceProps {
 
 export function OverviewWorkspace({
   chartsVisible,
+  hiddenCharts = [],
   viewMode,
   issues,
   timelineIssues,
@@ -255,18 +259,23 @@ export function OverviewWorkspace({
   );
 
   const isStageBarActive = Boolean(activeChart && activeChart.startsWith("stage_bar_"));
-  const isWideSplit = isWideScreen && viewMode === "table" && chartsVisible;
+  const isShown = (id: PanelId) => !hiddenCharts.includes(id);
+  const stripCardCount = STRIP_CHARTS.filter(isShown).length;
+  const hasUnscheduledRows = unscheduledModel.rows.length > 0;
+  const unscheduledShown =
+    isWideScreen && viewMode === "table" && hasUnscheduledRows && isShown("unscheduled");
+  const hasCards = stripCardCount > 0 || unscheduledShown;
+  const isWideSplit = isWideScreen && viewMode === "table" && chartsVisible && hasCards;
   const donutSize = isWideSplit ? 120 : 110;
   const createdLegendColor = palette.opened ?? "#4facfe";
   const closedLegendColor = palette.closed ?? "#56d4b0";
 
-  const hasUnscheduledRows = unscheduledModel.rows.length > 0;
-  const hasUnscheduledPanel = isWideSplit && hasUnscheduledRows;
-  const popoverOpen = unscheduledPopoverOpen && hasUnscheduledRows && !isWideSplit;
+  const hasUnscheduledPanel = isWideSplit && unscheduledShown;
+  const popoverOpen = unscheduledPopoverOpen && hasUnscheduledRows && !hasUnscheduledPanel;
 
   useEffect(() => {
-    if (!hasUnscheduledRows || isWideSplit) setUnscheduledPopoverOpen(false);
-  }, [hasUnscheduledRows, isWideSplit]);
+    if (!hasUnscheduledRows || hasUnscheduledPanel) setUnscheduledPopoverOpen(false);
+  }, [hasUnscheduledRows, hasUnscheduledPanel]);
 
   useEffect(() => {
     if (!popoverOpen) return;
@@ -292,14 +301,14 @@ export function OverviewWorkspace({
 
   const rootRef = useRef<HTMLDivElement | null>(null);
   // The numbers follow the screen order of the layout the charts have once they are shown.
-  const panelOrder: PanelId[] = [
+  const panelOrder = ([
     "releases",
     "mix",
     "workflow",
     "velocity",
     "quality",
-    ...(hasUnscheduledRows && isWideScreen && viewMode === "table" ? (["unscheduled"] as const) : []),
-  ];
+    ...(unscheduledShown ? (["unscheduled"] as const) : []),
+  ] satisfies PanelId[]).filter(isShown);
   const { announcement } = usePanelNav({
     order: panelOrder,
     chartPanels: CHART_PANELS,
@@ -333,7 +342,7 @@ export function OverviewWorkspace({
   );
 
   const handleSelectUnscheduled = () => {
-    if (!isWideSplit) {
+    if (!hasUnscheduledPanel) {
       setUnscheduledPopoverOpen((open) => !open);
       return;
     }
@@ -378,162 +387,170 @@ export function OverviewWorkspace({
 
   const renderChartCards = () => (
     <>
-      <div className={panelEditClass("mix")} {...panelProps("mix", "Open mix")}>
-        <div className="insights-panel-head insights-panel-head-controls">
-          <span className="insights-panel-title">
-            {badge("mix")}
-            Open Mix
-          </span>
-          <div className="insights-panel-head-right">
-            {!editMode && <span className="insights-panel-meta">Priority · Type</span>}
-            <ValueModeSwitch chart="Open mix" mode={mixValueMode} onChange={setMixValueMode} />
-            {renderEditButton("mix", "Edit priority and issue type rules", mixProblems)}
-          </div>
-        </div>
-        <div className="priority-mix-pair">
-          <PriorityDonut
-            model={openPriorityModel}
-            centerCaption={"OPEN\nPRIORITY"}
-            ariaLabel="Open issues by priority donut chart"
-            emptyMessage="No open issues."
-            centerTooltipSubject="open"
-            size={donutSize}
-            valueMode={mixValueMode}
-            activeSlice={activeChart === "open_donut" ? (facets.priority ?? null) : null}
-            isCenterSelected={
-              activeChart === "open_donut" && facets.state === "opened" && !facets.priority
-            }
-            onSelectSlice={handlePrioritySlice}
-            onSelectCenter={() => handleOpenCenter("open_donut")}
-          />
-          <PriorityDonut
-            model={openTypeModel}
-            centerCaption={"OPEN\nBY TYPE"}
-            ariaLabel="Open issues by type donut chart"
-            emptyMessage="No open issues."
-            centerTooltipSubject="open"
-            size={donutSize}
-            valueMode={mixValueMode}
-            activeSlice={activeChart === "type_donut" ? (facets.issue_type ?? null) : null}
-            isCenterSelected={
-              activeChart === "type_donut" && facets.state === "opened" && !facets.issue_type
-            }
-            onSelectSlice={handleTypeSlice}
-            onSelectCenter={() => handleOpenCenter("type_donut")}
-          />
-        </div>
-      </div>
-
-      <div className={panelEditClass("stages")} {...panelProps("workflow", "Workflow state")}>
-        <div className="insights-panel-head insights-panel-head-controls">
-          <span className="insights-panel-title">
-            {badge("workflow")}
-            Workflow State
-          </span>
-          <div className="insights-panel-head-right">
-            {!editMode && <span className="insights-panel-meta">Open · Closed</span>}
-            <StageVisibilityPicker
-              stages={chartStages}
-              hidden={hiddenStages}
-              onToggle={toggleStage}
-            />
-            <ValueModeSwitch
-              chart="Workflow state"
-              mode={workflowValueMode}
-              onChange={setWorkflowValueMode}
-            />
-            {renderEditButton("stages", "Edit workflow stages", stagesProblems)}
-          </div>
-        </div>
-        <WorkflowStateRow
-          issues={issues}
-          stages={workflowStages}
-          hiddenStages={hiddenStages}
-          palette={palette}
-          priorityOrder={priorityOrder}
-          theme={theme}
-          valueMode={workflowValueMode}
-          activeStage={isStageBarActive ? (facets.stage ?? null) : null}
-          activePriority={isStageBarActive ? (facets.priority ?? null) : null}
-          isStageChartFilterActive={isStageBarActive}
-          onSelectBar={handleStageBar}
-          onSelectStage={handleStageOnly}
-        />
-      </div>
-
-      <div className="insights-panel" {...panelProps("velocity", "Daily new versus closed")}>
-        <div className="insights-panel-head">
-          <span className="insights-panel-title">
-            {badge("velocity")}
-            Daily New vs. Closed
-          </span>
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "0.65rem",
-              fontSize: "0.72rem",
-              color: "var(--muted)",
-            }}
-          >
-            <span style={{ display: "inline-flex", alignItems: "center", gap: "0.28rem" }}>
-              <span
-                style={{
-                  width: 8,
-                  height: 8,
-                  borderRadius: 999,
-                  background: createdLegendColor,
-                }}
-              />
-              New
+      {isShown("mix") && (
+        <div className={panelEditClass("mix")} {...panelProps("mix", "Open mix")}>
+          <div className="insights-panel-head insights-panel-head-controls">
+            <span className="insights-panel-title">
+              {badge("mix")}
+              Open Mix
             </span>
-            <span style={{ display: "inline-flex", alignItems: "center", gap: "0.28rem" }}>
-              <span
-                style={{
-                  width: 8,
-                  height: 8,
-                  borderRadius: 999,
-                  background: closedLegendColor,
-                }}
-              />
-              Closed
-            </span>
+            <div className="insights-panel-head-right">
+              {!editMode && <span className="insights-panel-meta">Priority · Type</span>}
+              <ValueModeSwitch chart="Open mix" mode={mixValueMode} onChange={setMixValueMode} />
+              {renderEditButton("mix", "Edit priority and issue type rules", mixProblems)}
+            </div>
           </div>
-        </div>
-        <DailyVelocityChart
-          issues={issues}
-          palette={palette}
-          height={isWideSplit ? 112 : 104}
-          activeDay={activeChart === "velocity_chart" ? (facets.day ?? null) : null}
-          activeDayKind={activeChart === "velocity_chart" ? (facets.day_kind ?? null) : null}
-          onSelectPoint={handleVelocityPoint}
-        />
-      </div>
-
-      <div className={panelEditClass("quality")} {...panelProps("quality", "Issue quality signals")}>
-        <div className="insights-panel-head insights-panel-head-controls">
-          <span className="insights-panel-title">
-            {badge("quality")}
-            Issue Quality Signals
-          </span>
-          <div className="insights-panel-head-right">
-            {!editMode && <span className="insights-panel-meta">Open Hints</span>}
-            <ValueModeSwitch
-              chart="Quality signals"
-              mode={qualityValueMode}
-              onChange={setQualityValueMode}
+          <div className="priority-mix-pair">
+            <PriorityDonut
+              model={openPriorityModel}
+              centerCaption={"OPEN\nPRIORITY"}
+              ariaLabel="Open issues by priority donut chart"
+              emptyMessage="No open issues."
+              centerTooltipSubject="open"
+              size={donutSize}
+              valueMode={mixValueMode}
+              activeSlice={activeChart === "open_donut" ? (facets.priority ?? null) : null}
+              isCenterSelected={
+                activeChart === "open_donut" && facets.state === "opened" && !facets.priority
+              }
+              onSelectSlice={handlePrioritySlice}
+              onSelectCenter={() => handleOpenCenter("open_donut")}
             />
-            {renderEditButton("quality", "Edit quality check rules", qualityProblems)}
+            <PriorityDonut
+              model={openTypeModel}
+              centerCaption={"OPEN\nBY TYPE"}
+              ariaLabel="Open issues by type donut chart"
+              emptyMessage="No open issues."
+              centerTooltipSubject="open"
+              size={donutSize}
+              valueMode={mixValueMode}
+              activeSlice={activeChart === "type_donut" ? (facets.issue_type ?? null) : null}
+              isCenterSelected={
+                activeChart === "type_donut" && facets.state === "opened" && !facets.issue_type
+              }
+              onSelectSlice={handleTypeSlice}
+              onSelectCenter={() => handleOpenCenter("type_donut")}
+            />
           </div>
         </div>
-        <QualitySignalsChart
-          issues={issues}
-          palette={palette}
-          valueMode={qualityValueMode}
-          activeSignal={activeChart === "quality_signal_chart" ? (facets.signal ?? null) : null}
-          onSelectSignal={handleQualitySignal}
-        />
-      </div>
+      )}
+
+      {isShown("workflow") && (
+        <div className={panelEditClass("stages")} {...panelProps("workflow", "Workflow state")}>
+          <div className="insights-panel-head insights-panel-head-controls">
+            <span className="insights-panel-title">
+              {badge("workflow")}
+              Workflow State
+            </span>
+            <div className="insights-panel-head-right">
+              {!editMode && <span className="insights-panel-meta">Open · Closed</span>}
+              <StageVisibilityPicker
+                stages={chartStages}
+                hidden={hiddenStages}
+                onToggle={toggleStage}
+              />
+              <ValueModeSwitch
+                chart="Workflow state"
+                mode={workflowValueMode}
+                onChange={setWorkflowValueMode}
+              />
+              {renderEditButton("stages", "Edit workflow stages", stagesProblems)}
+            </div>
+          </div>
+          <WorkflowStateRow
+            issues={issues}
+            stages={workflowStages}
+            hiddenStages={hiddenStages}
+            palette={palette}
+            priorityOrder={priorityOrder}
+            theme={theme}
+            valueMode={workflowValueMode}
+            activeStage={isStageBarActive ? (facets.stage ?? null) : null}
+            activePriority={isStageBarActive ? (facets.priority ?? null) : null}
+            isStageChartFilterActive={isStageBarActive}
+            onSelectBar={handleStageBar}
+            onSelectStage={handleStageOnly}
+          />
+        </div>
+      )}
+
+      {isShown("velocity") && (
+        <div className="insights-panel" {...panelProps("velocity", "Daily new versus closed")}>
+          <div className="insights-panel-head">
+            <span className="insights-panel-title">
+              {badge("velocity")}
+              Daily New vs. Closed
+            </span>
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "0.65rem",
+                fontSize: "0.72rem",
+                color: "var(--muted)",
+              }}
+            >
+              <span style={{ display: "inline-flex", alignItems: "center", gap: "0.28rem" }}>
+                <span
+                  style={{
+                    width: 8,
+                    height: 8,
+                    borderRadius: 999,
+                    background: createdLegendColor,
+                  }}
+                />
+                New
+              </span>
+              <span style={{ display: "inline-flex", alignItems: "center", gap: "0.28rem" }}>
+                <span
+                  style={{
+                    width: 8,
+                    height: 8,
+                    borderRadius: 999,
+                    background: closedLegendColor,
+                  }}
+                />
+                Closed
+              </span>
+            </div>
+          </div>
+          <DailyVelocityChart
+            issues={issues}
+            palette={palette}
+            height={isWideSplit ? 112 : 104}
+            activeDay={activeChart === "velocity_chart" ? (facets.day ?? null) : null}
+            activeDayKind={activeChart === "velocity_chart" ? (facets.day_kind ?? null) : null}
+            onSelectPoint={handleVelocityPoint}
+          />
+        </div>
+      )}
+
+      {isShown("quality") && (
+        <div className={panelEditClass("quality")} {...panelProps("quality", "Issue quality signals")}>
+          <div className="insights-panel-head insights-panel-head-controls">
+            <span className="insights-panel-title">
+              {badge("quality")}
+              Issue Quality Signals
+            </span>
+            <div className="insights-panel-head-right">
+              {!editMode && <span className="insights-panel-meta">Open Hints</span>}
+              <ValueModeSwitch
+                chart="Quality signals"
+                mode={qualityValueMode}
+                onChange={setQualityValueMode}
+              />
+              {renderEditButton("quality", "Edit quality check rules", qualityProblems)}
+            </div>
+          </div>
+          <QualitySignalsChart
+            issues={issues}
+            palette={palette}
+            valueMode={qualityValueMode}
+            activeSignal={activeChart === "quality_signal_chart" ? (facets.signal ?? null) : null}
+            onSelectSignal={handleQualitySignal}
+          />
+        </div>
+      )}
 
       {hasUnscheduledPanel && (
         <div
@@ -553,54 +570,56 @@ export function OverviewWorkspace({
       <div className="settings-visually-hidden" aria-live="polite" aria-atomic="true">
         {announcement}
       </div>
-      <div className="insights-panel release-rail-panel" {...panelProps("releases", "Releases")}>
-        <ReleaseTimeline
-          issues={timelineIssues}
-          palette={palette}
-          highlightMilestone={activeMilestone}
-          variant="compact"
-          height={78}
-          unscheduledCount={unscheduledModel.rows.length}
-          unscheduledOpenCount={unscheduledModel.openIssueCount}
-          isUnscheduledActive={unscheduledModel.rows.some((r) => r.title === activeMilestone)}
-          onSelectMilestone={onSelectMilestone}
-          onSelectUnscheduled={hasUnscheduledRows ? handleSelectUnscheduled : undefined}
-          unscheduledExpanded={isWideSplit ? undefined : popoverOpen}
-          unscheduledControlsId={isWideSplit ? undefined : "unscheduled-popover"}
-          unscheduledTrayRef={trayRef}
-          panelBadge={badge("releases")}
-        />
-        {popoverOpen && (
-          <div
-            id="unscheduled-popover"
-            ref={popoverRef}
-            className="insights-panel unscheduled-popover"
-            role="dialog"
-            aria-label="Unscheduled milestones"
-            tabIndex={-1}
-          >
-            {renderUnscheduledBody(
-              <button
-                type="button"
-                className="insights-icon-btn"
-                aria-label="Close"
-                onClick={() => {
-                  setUnscheduledPopoverOpen(false);
-                  trayRef.current?.focus();
-                }}
-                style={{ height: 22, width: 22, padding: 0 }}
-              >
-                <X size={12} />
-              </button>,
-            )}
-          </div>
-        )}
-      </div>
+      {isShown("releases") && (
+        <div className="insights-panel release-rail-panel" {...panelProps("releases", "Releases")}>
+          <ReleaseTimeline
+            issues={timelineIssues}
+            palette={palette}
+            highlightMilestone={activeMilestone}
+            variant="compact"
+            height={78}
+            unscheduledCount={unscheduledModel.rows.length}
+            unscheduledOpenCount={unscheduledModel.openIssueCount}
+            isUnscheduledActive={unscheduledModel.rows.some((r) => r.title === activeMilestone)}
+            onSelectMilestone={onSelectMilestone}
+            onSelectUnscheduled={hasUnscheduledRows ? handleSelectUnscheduled : undefined}
+            unscheduledExpanded={hasUnscheduledPanel ? undefined : popoverOpen}
+            unscheduledControlsId={hasUnscheduledPanel ? undefined : "unscheduled-popover"}
+            unscheduledTrayRef={trayRef}
+            panelBadge={badge("releases")}
+          />
+          {popoverOpen && (
+            <div
+              id="unscheduled-popover"
+              ref={popoverRef}
+              className="insights-panel unscheduled-popover"
+              role="dialog"
+              aria-label="Unscheduled milestones"
+              tabIndex={-1}
+            >
+              {renderUnscheduledBody(
+                <button
+                  type="button"
+                  className="insights-icon-btn"
+                  aria-label="Close"
+                  onClick={() => {
+                    setUnscheduledPopoverOpen(false);
+                    trayRef.current?.focus();
+                  }}
+                  style={{ height: 22, width: 22, padding: 0 }}
+                >
+                  <X size={12} />
+                </button>,
+              )}
+            </div>
+          )}
+        </div>
+      )}
 
       <div
-        className={`analytics-workspace ${isWideSplit ? "wide-split" : "top-strip"}${chartsVisible ? "" : " charts-hidden"}`}
+        className={`analytics-workspace ${isWideSplit ? "wide-split" : "top-strip"}${chartsVisible || !hasCards ? "" : " charts-hidden"}`}
       >
-        {isWideSplit ? (
+        {!hasCards ? null : isWideSplit ? (
           <>
             <aside id={CHARTS_REGION_ID} className="analytics-rail" aria-label="Analytics charts">
               {renderChartCards()}
@@ -609,7 +628,12 @@ export function OverviewWorkspace({
           </>
         ) : chartsVisible ? (
           <div className="analytics-strip-wrap">
-            <div id={CHARTS_REGION_ID} className="analytics-bento-strip" aria-label="Analytics charts">
+            <div
+              id={CHARTS_REGION_ID}
+              className="analytics-bento-strip"
+              style={{ "--strip-columns": stripCardCount } as CSSProperties}
+              aria-label="Analytics charts"
+            >
               {renderChartCards()}
             </div>
             {renderHideHandle(<ChevronUp size={14} aria-hidden="true" />, "charts-handle-strip")}

@@ -93,6 +93,8 @@ Percentages are whole numbers from `formatShare` (`packages/ui/src/lib/analytics
 
 In `Workflow State`, the eye button in the panel header, before the `#` / `%` switch (`StageVisibilityPicker`), opens a popover that hides or shows single stages (`useHiddenStages`, `packages/ui/src/lib/hiddenStages.ts`, key `insights_hidden_stages`, kept per browser). Hidden stages leave the rows and the group totals.
 
+Settings > `Charts…` lists the charts (`CHART_CHOICES`, `packages/ui/src/lib/hiddenCharts.ts`) and hides or shows each one (`useHiddenCharts`, key `insights_hidden_charts`). A hidden chart is not rendered and leaves the panel order, so the number keys and badges count only what is on screen. The `Open Mix` to `Issue Quality Signals` strip resizes to the cards left (`--strip-columns`), and with none of them and no unscheduled panel left, the rail, the strip, the hide handle and the `Charts` tab are dropped and the issue panel takes the full width. While `Unscheduled Milestones` is hidden, the tray of the release rail opens the popover in the wide layout too. Hiding `Releases` removes the tray as well, so outside the wide layout the unscheduled milestones are then out of reach. With all four strip charts hidden the list shows the summary pills as if the charts were collapsed, and in edit mode the rule chips of hidden charts (`Types & Priority`, `Stages`, `Quality`) appear in the edit bar, because their panel Edit buttons are gone. The choice is per browser, like the table columns, because the server has no per-user accounts.
+
 Tooltips show both the count and the share in either mode (the release rail tooltip always shows "Issues: closed/total closed (share)").
 
 ## 4. Interactions

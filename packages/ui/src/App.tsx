@@ -67,6 +67,7 @@ import {
 import { dispatchCommand, useCommandHandler, useVimKeys } from "./lib/vimKeys";
 import { buildSummaryGroups, type SummaryItem } from "./lib/summary";
 import { buildProjectInventory, issueReference } from "./lib/projectInventory";
+import { STRIP_CHARTS, useHiddenCharts } from "./lib/hiddenCharts";
 import { dueReminders } from "./lib/reminders";
 import { useReminders } from "./lib/useReminders";
 import { STANDUP_UNDO_MS } from "./lib/standup";
@@ -178,6 +179,9 @@ export function App() {
   const [isAdmin, setIsAdmin] = useState(false);
   const [shortcutsEnabled, setShortcutsEnabled] = useState(getInitialShortcuts);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [hiddenCharts, toggleChart] = useHiddenCharts();
+  // With every chart beside the list hidden, the list shows the summary pills as if the charts were collapsed.
+  const chartsOnScreen = chartsVisible && !STRIP_CHARTS.every((id) => hiddenCharts.includes(id));
   const reminders = useReminders();
   // Personal and device-bound: the Reminders filter is deliberately not part of the URL.
   const [remindersOnly, setRemindersOnly] = useState(false);
@@ -856,6 +860,8 @@ export function App() {
         shortcutsEnabled={shortcutsEnabled}
         onChangeShortcuts={setShortcutsEnabled}
         onShowShortcuts={() => setShortcutsOpen(true)}
+        hiddenCharts={hiddenCharts}
+        onToggleChart={toggleChart}
         onToggleEditMode={ruleEditor.toggleEditMode}
         onCloseUnlockPopover={() => ruleEditor.setUnlockPopoverOpen(false)}
         onLogin={handleAdminLogin}
@@ -927,6 +933,7 @@ export function App() {
           loadState={ruleEditor.loadState}
           loadError={ruleEditor.loadError}
           chartsVisible={chartsVisible}
+          hiddenCharts={hiddenCharts}
           ruleSets={ruleEditor.ruleSets}
           selected={ruleEditor.selected}
           defaultName={ruleEditor.defaultName}
@@ -1111,6 +1118,7 @@ export function App() {
         ) : (
           <OverviewWorkspace
             chartsVisible={chartsVisible}
+            hiddenCharts={hiddenCharts}
             viewMode={viewMode}
             issues={scopedIssues}
             timelineIssues={preMilestoneIssues}
@@ -1149,7 +1157,7 @@ export function App() {
                 globalFilters={globalFilters}
                 defaultStartDate={defaultStartDate}
                 defaultEndDate={defaultEndDate}
-                chartsVisible={chartsVisible}
+                chartsVisible={chartsOnScreen}
                 viewMode={viewMode}
                 labelStyles={payload.label_styles}
                 palette={activePalette}

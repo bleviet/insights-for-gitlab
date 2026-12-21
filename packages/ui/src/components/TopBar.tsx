@@ -4,6 +4,7 @@ import { IS_DEMO } from "../lib/api";
 import { assetUrl } from "../lib/assetUrl";
 import { shouldWrapTopBar } from "../lib/topBarWrap";
 import { useHeightVar } from "../lib/useHeightVar";
+import type { PanelId } from "../lib/usePanelNav";
 import type { InsightsHost } from "../lib/host";
 import type { UiThemeId } from "../lib/uiThemes";
 import type { ProcessingError, SyncStatus, ThemeMode } from "../lib/types";
@@ -39,6 +40,8 @@ interface TopBarProps {
   shortcutsEnabled?: boolean;
   onChangeShortcuts?: (enabled: boolean) => void;
   onShowShortcuts?: () => void;
+  hiddenCharts?: readonly PanelId[];
+  onToggleChart?: (id: PanelId) => void;
   onToggleEditMode: () => void;
   onCloseUnlockPopover: () => void;
   onLogin: (password: string) => Promise<void>;
@@ -72,6 +75,8 @@ export function TopBar({
   shortcutsEnabled,
   onChangeShortcuts,
   onShowShortcuts,
+  hiddenCharts,
+  onToggleChart,
   onToggleEditMode,
   onCloseUnlockPopover,
   onLogin,
@@ -229,6 +234,8 @@ export function TopBar({
           onChangeColorTheme={onChangeColorTheme}
           onChangeShortcuts={onChangeShortcuts}
           onShowShortcuts={onShowShortcuts}
+          hiddenCharts={hiddenCharts}
+          onToggleChart={onToggleChart}
           onOpenAdmin={onOpenAdmin}
           onToggleEditMode={onToggleEditMode}
           onCloseUnlockPopover={onCloseUnlockPopover}

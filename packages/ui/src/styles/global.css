@@ -1166,7 +1166,7 @@ select {
 
 .analytics-bento-strip {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--strip-columns, 4), minmax(0, 1fr));
   gap: 0.5rem;
   flex-shrink: 0;
 }
@@ -1326,7 +1326,7 @@ select {
 
 @media (max-width: 1024px) {
   .analytics-bento-strip {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(min(2, var(--strip-columns, 4)), minmax(0, 1fr));
   }
 }
 

@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { useHeightVar } from "../../lib/useHeightVar";
 import type { LoadErrorItem } from "../../lib/ruleLoadErrors";
+import type { PanelId } from "../../lib/usePanelNav";
 import type { RuleSetItem, SectionId } from "../../lib/types";
 import type { Notice } from "./saveFlow";
 import type { ActiveRulePopover, MixSubTab, RulePopoverId } from "./useRuleEditor";
@@ -24,6 +25,8 @@ interface EditModeBarProps {
   loadState: "loading" | "error" | "ready";
   loadError: string | null;
   chartsVisible: boolean;
+  /** Charts hidden in Settings; their rule chips show although the charts are shown. */
+  hiddenCharts?: readonly PanelId[];
   ruleSets: RuleSetItem[];
   selected: RuleSetItem | null;
   defaultName: string | null;
@@ -66,6 +69,7 @@ export function EditModeBar({
   loadState,
   loadError,
   chartsVisible,
+  hiddenCharts = [],
   ruleSets,
   selected,
   defaultName,
@@ -198,9 +202,9 @@ export function EditModeBar({
               )}
 
               <div className="edit-bar-chips" role="group" aria-label="Rule editors">
-                {!chartsVisible && chip("mix", "Types & Priority", mixProblems, "priority")}
-                {!chartsVisible && chip("stages", "Stages", problemCountBySection.stages ?? 0)}
-                {!chartsVisible && chip("quality", "Quality", problemCountBySection.quality ?? 0)}
+                {(!chartsVisible || hiddenCharts.includes("mix")) && chip("mix", "Types & Priority", mixProblems, "priority")}
+                {(!chartsVisible || hiddenCharts.includes("workflow")) && chip("stages", "Stages", problemCountBySection.stages ?? 0)}
+                {(!chartsVisible || hiddenCharts.includes("quality")) && chip("quality", "Quality", problemCountBySection.quality ?? 0)}
                 {chip("impact", "Impact", problemCountBySection.impact ?? 0)}
                 {chip("contexts", "Contexts", problemCountBySection.contexts ?? 0)}
                 {chip("projects", "Projects", problemCountBySection.projects ?? 0)}
